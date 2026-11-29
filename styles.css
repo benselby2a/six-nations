@@ -4384,6 +4384,11 @@ body.summary-compact .summary-table-wrap.sel-fade td.row-sel::after, body.summar
     .bar-switch-btn[data-theme-mode="auto"] { padding: 0 0.7rem; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.03em; }
 }
 
+/* Between 1100 and 1299px the tab names would be cut short, so the view switch steps aside (the menu still has Default / Classic / Jumbo) */
+@media (min-width: 1100px) and (max-width: 1299px) {
+    #topViewSwitch { display: none !important; }
+}
+
 /* Wide desktops (a mouse, 1100px or more), Compact and Jumbo: short rows, so the whole table fits the screen without scrolling down.
    js/summary.js fitSummaryDensity() puts one of three levels on .summary-table-wrap: density-comfortable (score over points, ~54px a row), density-tight (~44px)
    and density-tightest (~37px, smaller type), and sizes the Name column (--desk-name-w) so a name, its flags and the total sit on one line.
