@@ -4486,3 +4486,8 @@ body.summary-classic .summary-toolbar .round-select { display: none !important; 
         #appView .round-select option::checkmark { display: none; }
     }
 }
+
+/* Desktop: the toolbar buttons (All matches / Current round, round picker, details, download) sit in the middle of the row */
+@media (min-width: 900px) {
+    .summary-toolbar { justify-content: center; }
+}

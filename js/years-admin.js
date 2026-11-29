@@ -52,6 +52,10 @@
         // (a Thursday to Sunday weekend) are one round, and rounds count up from the earliest week.
         // A fixture with no usable date keeps whatever round it already has.
         function assignRoundsFromDates(list) {
+            // Fixtures are always kept in kickoff order (date, then time); one with no usable date goes last, the rest keep their order
+            const at = (m) => { const k = typeof getMatchKickoffDate === 'function' ? getMatchKickoffDate(m) : null; return k ? k.getTime() : Infinity; };
+            const ordered = list.map((m, i) => ({ m, i, t: at(m) })).sort((a, b) => (a.t === b.t ? a.i - b.i : (a.t < b.t ? -1 : 1))).map(x => x.m);
+            ordered.forEach((m, i) => { list[i] = m; });
             const weekStart = (match) => {
                 const kickoff = typeof getMatchKickoffDate === 'function' ? getMatchKickoffDate(match) : null;
                 if (!kickoff) return null;
