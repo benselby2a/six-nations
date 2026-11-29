@@ -4378,7 +4378,6 @@ body.summary-compact .summary-table-wrap.sel-fade td.row-sel::after, body.summar
     .bar-icon-btn { padding: 0 0.6rem; }
     .bar-icon-btn svg { display: block; }
     /* Auto (following the device): the highlighted icon is the theme showing now, marked with a dashed outline so it reads as "not forced" */
-    .bar-switch-btn.effective:not(.active) { box-shadow: inset 0 0 0 1.5px var(--gold); }   /* in Auto: the theme showing now */
     .bar-switch-btn[data-theme-mode="auto"] { padding: 0 0.7rem; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.03em; }
 }
 
@@ -4451,3 +4450,21 @@ body.summary-compact .summary-table-wrap.sel-fade td.row-sel::after, body.summar
 .xl-grid .xl-pred .xl-value { background: var(--xl-pred); }
 .xl-grid .xl-total td { background: var(--xl-total); font-weight: 800; }
 .xl-grid .xl-total .xl-label { color: var(--xl-text); }
+
+/* The round picker (shown under "Current round"): it keeps its gold look; on wide desktops it is only as wide as its longest round name, to the left under the tabs, and where the browser supports customisable selects (Chrome / Edge 135+) its drop-down list is themed too (white or dark panel, gold selection) instead of the plain system list */
+#appView .round-select:focus-visible { outline: 2px solid var(--bright-gold); outline-offset: 2px; }
+@media (min-width: 1100px) {
+    #appView .round-select-row { justify-content: flex-start; }
+    #appView .round-select { flex: 0 0 auto; width: max-content; min-width: 0; max-width: 100%; }
+}
+@supports (appearance: base-select) {
+    @media (min-width: 1100px) {
+        #appView .round-select, #appView .round-select::picker(select) { appearance: base-select; }
+        #appView .round-select::picker-icon { display: none; }   /* the gold chevron stays the one drawn in the button's background */
+        #appView .round-select::picker(select) { margin-top: 4px; padding: 0.3rem; background: var(--surface); color: var(--text); border: 2px solid var(--gold); border-radius: 10px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28); }
+        #appView .round-select option { padding: 0.5rem 0.9rem; border-radius: 6px; font-family: var(--body-font); font-size: 0.9rem; font-weight: 600; background: transparent; color: var(--text); }
+        #appView .round-select option:hover, #appView .round-select option:focus-visible { background: rgb(var(--accent-rgb) / 0.22); }
+        #appView .round-select option:checked { background: var(--gold); color: var(--on-accent); }
+        #appView .round-select option::checkmark { display: none; }
+    }
+}

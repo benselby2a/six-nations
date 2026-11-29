@@ -157,7 +157,7 @@
                 btn.classList.toggle('active', on);
                 btn.setAttribute('aria-pressed', on ? 'true' : 'false');
             });
-            // The sun / moon / Auto picker in the top bar (wide screens): the saved choice is highlighted; in Auto the sun or moon of the theme showing now gets a thin ring
+            // The sun / moon / Auto picker in the top bar (wide screens): only the saved choice is highlighted (in Auto, only Auto; the tooltips say which theme the device is giving)
             const effectiveDark = document.documentElement.getAttribute('data-theme') === 'dark';
             const top = document.getElementById('topThemeSwitch');
             if (top) {
@@ -166,7 +166,6 @@
                     const mode = btn.dataset.themeMode;
                     const on = mode === colourMode;
                     btn.classList.toggle('active', on);
-                    btn.classList.toggle('effective', colourMode === 'auto' && (mode === 'dark') === effectiveDark && mode !== 'auto');
                     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
                     if (mode === 'light') btn.title = colourMode === 'auto' ? 'Sun: force light mode (now following your device: ' + (effectiveDark ? 'dark' : 'light') + ')' : 'Sun: light mode';
                     else if (mode === 'dark') btn.title = colourMode === 'auto' ? 'Moon: force dark mode (now following your device: ' + (effectiveDark ? 'dark' : 'light') + ')' : 'Moon: dark mode';
