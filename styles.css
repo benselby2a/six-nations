@@ -4456,7 +4456,7 @@ body.summary-compact .summary-table-wrap.sel-fade td.row-sel::after, body.summar
 
 /* The round picker (shown under "Current round") sits in the toolbar row: to the right of the All matches / Current round toggle on wide desktops (1300px and up), where it is only as wide as its longest round name; on phones and tablets it is on its own row below the buttons, full width, as before. Where the browser supports customisable selects (Chrome / Edge 135+) its drop-down list is themed too (panel in the app surface colour, gold selection) instead of the plain system list */
 #appView .round-select:focus-visible { outline: 2px solid var(--bright-gold); outline-offset: 2px; }
-.summary-toolbar .round-select { order: 6; flex: 0 0 100%; width: 100%; margin: 0; }
+#appView .summary-toolbar .round-select { order: 6; flex: 0 0 100%; width: 100%; margin: 0; }   /* phones: always on its own full-width row below the buttons (the id keeps it above the older flex: 1 rule) */
 body.summary-classic .summary-toolbar .round-select { display: none !important; }
 @media (min-width: 900px) {
     /* tablets and narrow desktops: under the buttons on its own row, only as wide as its longest round name (the empty ::after item forces the line break) */
