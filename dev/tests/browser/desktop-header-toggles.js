@@ -48,11 +48,12 @@ const SHOTS = '/tmp/claude-0/-home-user-six-nations/55e70b8c-24a4-53e8-973b-d120
   for (const [w, h] of [[1100, 800], [1280, 800], [1440, 900], [1920, 1080]]) {
     const { context, page } = await open(w, h);
     const g = await geo(page);
-    const left = g.viewShown && g.themeShown && g.viewR.r <= g.themeR.l + 1 && g.themeR.r <= g.avatar.l + 1;
-    const sameRow = g.viewShown && g.themeShown && Math.abs((g.viewR.t + g.viewR.h / 2) - (g.avatar.t + g.avatar.h / 2)) < 10 && Math.abs((g.themeR.t + g.themeR.h / 2) - (g.avatar.t + g.avatar.h / 2)) < 10;
+    const narrow = w < 1300;   // 1100-1299px: the view switch steps aside so the tab names are not cut short
+    const left = narrow ? (!g.viewShown && g.themeShown && g.themeR.r <= g.avatar.l + 1) : (g.viewShown && g.themeShown && g.viewR.r <= g.themeR.l + 1 && g.themeR.r <= g.avatar.l + 1);
+    const sameRow = g.themeShown && (narrow || (g.viewShown && Math.abs((g.viewR.t + g.viewR.h / 2) - (g.avatar.t + g.avatar.h / 2)) < 10)) && Math.abs((g.themeR.t + g.themeR.h / 2) - (g.avatar.t + g.avatar.h / 2)) < 10;
     const noWrap = g.bar.h < 80 && Math.abs(g.tabs.t - g.title.t) < 40 && g.chip.h < 50 && !g.barOverflow && !g.pageOverflow;
     console.log(`@${w}: view switch and sun/moon are left of the initial circle on the bar's row, nothing wraps or overflows:`, left && sameRow && noWrap, JSON.stringify({ viewR: g.viewR && [Math.round(g.viewR.l), Math.round(g.viewR.r)], themeR: g.themeR && [Math.round(g.themeR.l), Math.round(g.themeR.r)], av: Math.round(g.avatar.l), barH: Math.round(g.bar.h) }));
-    console.log(`@${w}: tap targets are at least 32px high:`, !!g.viewR && g.viewR.h >= 32 && g.themeR.h >= 32);
+    console.log(`@${w}: tap targets are at least 32px high:`, (narrow ? !g.viewR : (!!g.viewR && g.viewR.h >= 32)) && g.themeR.h >= 32);
     if (w === 1440) {   // the three view buttons explain themselves in a short tooltip
       const tips = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#topViewSwitch .bar-switch-btn')].map(b => [b.dataset.view, b.title])));
       console.log('each top-bar view button has a short tooltip summarising the view (Default, Classic, Jumbo):', JSON.stringify(tips), /Default/.test(tips.compact) && /scores/.test(tips.compact) && /Excel-style/.test(tips.classic) && /PDF/.test(tips.classic) && /plain text/.test(tips.simple) && /gold bar/.test(tips.simple) && Object.values(tips).every(s => s.length > 30 && s.length < 170));
