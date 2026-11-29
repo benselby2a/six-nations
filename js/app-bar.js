@@ -129,6 +129,29 @@ let stickyScrollEl = null;   // the sideways-moving part of the pinned header
 // graphics chip, exactly in step with the table (see .summary-sticky-scroll); only the distance is passed in (--sum-range). Elsewhere a scroll
 // listener moves it, which is a frame behind and a little jerky.
 const SCROLL_TIMELINE_OK = !!(window.CSS && CSS.supports && CSS.supports('animation-timeline: scroll()'));
+// Desktop Safari (Mac, trackpad / Magic Mouse): it scrolls on a separate thread, so a header COPY moved by script or by a scroll-driven animation
+// trails the table by a frame. There the real header row is made sticky inside the table's own scroller instead (see "Safari desktop" at the end
+// of styles.css), so the browser moves header and body together; the copy is hidden and left alone. window.__forceSafariDesktop is for tests.
+const SAFARI_DESKTOP = !!window.__forceSafariDesktop || (() => {
+    try {
+        const ua = navigator.userAgent || '';
+        return /Safari\//.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|EdgiOS|Edg\/|OPR\/|Android/.test(ua) && !/iPhone|iPad|iPod/.test(ua) && !(navigator.maxTouchPoints > 0);
+    } catch (e) { return false; }
+})();
+if (SAFARI_DESKTOP) document.documentElement.classList.add('safari-desktop');
+const SAFARI_WIDE_QUERY = '(min-width: 1100px) and (hover: hover) and (pointer: fine)';   // same as the "Wide desktops" CSS
+function safariStickyOn() {
+    return SAFARI_DESKTOP && !!window.matchMedia && window.matchMedia(SAFARI_WIDE_QUERY).matches && !document.body.classList.contains('summary-classic');
+}
+// In that mode the table box scrolls both ways, so it must not be taller than the screen: it ends at the bottom of the window. (A table that fits
+// does not scroll up and down at all, and the page scrolls as usual; with more players than fit, the rows scroll under the sticky header.)
+function fitSafariBox() {
+    const box = document.querySelector('.summary-table-wrap .summary-container');
+    if (!box) return;
+    if (!safariStickyOn()) { box.style.maxHeight = ''; return; }
+    const top = box.getBoundingClientRect().top + window.scrollY;
+    box.style.maxHeight = Math.max(260, Math.floor(window.innerHeight - top - 4)) + 'px';
+}
 function syncSummaryStickyScroll() {
     const box = document.querySelector('.summary-table-wrap .summary-container');
     if (!box) return;
@@ -322,6 +345,8 @@ function alignSummaryBox(box) {
 function sizeSummaryStickyHead() {
     const wrap = document.querySelector('.summary-table-wrap');
     if (!wrap) return;
+    if (safariStickyOn()) { fitSafariBox(); return; }   // desktop Safari: the real header is sticky, the copy stays hidden
+    if (SAFARI_DESKTOP) fitSafariBox();   // (clears the height limit when the window has gone narrower)
     const box = wrap.querySelector('.summary-container');
     const nudge = alignSummaryBox(box);
     const table = box.querySelector('table.summary-table');
@@ -361,6 +386,7 @@ function summaryPinTop() {
 function layoutSummarySticky() {
     const wrap = document.querySelector('.summary-table-wrap');
     if (!wrap) return;
+    if (safariStickyOn()) return;
     const box = wrap.querySelector('.summary-container');
     const table = box && box.querySelector('table.summary-table');
     const zone = wrap.querySelector('.summary-sticky-zone');

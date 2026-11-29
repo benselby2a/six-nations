@@ -4484,3 +4484,12 @@ body.summary-classic .summary-toolbar .round-select { display: none !important; 
 @media (max-width: 1299px) {
     #appView .summary-toolbar .summary-updated-row { order: 7; }
 }
+
+/* Safari desktop (Mac, trackpad / Magic Mouse), Default and Jumbo, wide window: the pinned header is the REAL header row, sticky inside the table's own scroller,
+   so Safari (which scrolls on a separate thread) moves header and rows together. A copy moved by script or a scroll-driven animation trailed by a frame.
+   The box ends at the bottom of the window (fitSafariBox in js/app-bar.js sets its max-height), scrolls both ways, and the copy is hidden. */
+@media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
+    html.safari-desktop body:not(.summary-classic) .summary-table-wrap .summary-container { overflow-y: auto; }
+    html.safari-desktop body:not(.summary-classic) .summary-table-wrap .summary-sticky-zone { display: none !important; }
+    html.safari-desktop body:not(.summary-classic) .summary-table-wrap .summary-table:not(.summary-table-clone) thead th { position: sticky; top: 0; }
+}
