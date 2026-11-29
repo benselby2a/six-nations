@@ -119,7 +119,7 @@ const mock = `
     return list.map(x => x.date + '=' + x.round).join(', ');
   });
   console.log(out);
-  console.log('rounds by weekend:', out === 'Sat, Mar 7=3, Thu, Feb 5=1, Sat, Feb 7=1, Sun, Feb 15=2, Sat, Feb 14=2, Fri, Mar 6=3, Sat, Mar 14=4, TBD=7');
+  console.log('rounds by weekend:', out === 'Thu, Feb 5=1, Sat, Feb 7=1, Sat, Feb 14=2, Sun, Feb 15=2, Fri, Mar 6=3, Sat, Mar 7=3, Sat, Mar 14=4, TBD=7');
   // saving through Storage re-numbers and an edit that moves a fixture re-numbers the others
   const after = await page.evaluate(async () => { await Storage.saveMatches(matches, { skipUsageLog: true }); return matches.map(x => x.date + '=' + x.round).join(', '); });
   console.log('after save:', after);
