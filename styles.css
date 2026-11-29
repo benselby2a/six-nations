@@ -4500,3 +4500,9 @@ body.summary-classic .summary-toolbar .round-select { display: none !important; 
     body.summary-compact:not(.summary-simple) .summary-table td.prediction-cell .points-earned { height: 1.3rem; margin-top: 0.05rem; }
     body.summary-simple .summary-table tbody td { padding-top: 0.3rem; padding-bottom: 0.3rem; }
 }
+
+/* Default and Jumbo: whatever fraction of a device pixel the pinned Rank cell starts at, nothing of the scrolled scores may show to its left.
+   The cell carries a 3px strip of its own (opaque) colour past its left edge; the scroller clips it, so it only ever covers a sliver that would otherwise leak.
+   (The box nudge in alignSummaryBox does the same job by aligning pixels; this works even when the browser still rounds differently.) */
+body.summary-compact .summary-table td.rank-col::before,
+body.summary-compact .summary-table th.rank-col::before { content: ''; position: absolute; top: 0; bottom: -1px; left: -3px; width: 3px; background: inherit; pointer-events: none; }
