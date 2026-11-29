@@ -45,6 +45,7 @@ function closeFixtureChat() {
     document.body.classList.remove('fixture-chat-open');
     document.getElementById('fixtureChatSheet').setAttribute('aria-hidden', 'true');
     highlightChatSelection();
+    if (typeof clearSummarySelection === 'function') clearSummarySelection();   // the row and column shaded by the click that opened it
     if (opener && document.body.contains(opener)) opener.focus();
 }
 
