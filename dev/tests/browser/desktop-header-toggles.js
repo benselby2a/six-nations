@@ -96,15 +96,14 @@ const SHOTS = '/tmp/claude-0/-home-user-six-nations/55e70b8c-24a4-53e8-973b-d120
     // Auto: the Auto button is highlighted, the sun or moon of the theme showing gets a thin ring, and the tooltips explain it
     await page.click('#topThemeSwitch [data-theme-mode="auto"]'); await page.waitForTimeout(300);
     const auto = await state(page);
-    const ring = await page.evaluate(() => [...document.querySelectorAll('#topThemeSwitch .effective')].map(b => b.dataset.themeMode).join());
-    console.log(`${scheme}: the Auto button follows the device: Auto highlighted (saved auto, menu follows), the ${scheme} icon ringed, tooltips explain it:`, auto.topThemeActive === 'auto' && auto.savedTheme === 'auto' && auto.menuThemeActive === 'auto' && ring === scheme && auto.titles.some(t => /^Auto: follows your device/.test(t)) && auto.titles.some(t => /following your device: (dark|light)/.test(t)), JSON.stringify([auto.topThemeActive, ring, auto.titles]));
+    const ring = await page.evaluate(() => [...document.querySelectorAll('#topThemeSwitch .bar-switch-btn')].filter(b => getComputedStyle(b).boxShadow !== 'none' && !b.classList.contains('active')).map(b => b.dataset.themeMode).join());
+    console.log(`${scheme}: the Auto button follows the device: Auto highlighted (saved auto, menu follows), no ring around the sun or moon, tooltips explain it:`, auto.topThemeActive === 'auto' && auto.savedTheme === 'auto' && auto.menuThemeActive === 'auto' && ring === '' && auto.titles.some(t => /^Auto: follows your device/.test(t)) && auto.titles.some(t => /following your device: (dark|light)/.test(t)), JSON.stringify([auto.topThemeActive, ring, auto.titles]));
     await page.screenshot({ path: SHOTS + `bar-1440-${scheme}-auto.png`, clip: { x: 0, y: 0, width: 1440, height: 130 } });
     // the OS theme changes while Auto: the highlight follows
     const other = scheme === 'dark' ? 'light' : 'dark';
     await page.emulateMedia({ colorScheme: other }); await page.waitForTimeout(400);
     const flipped = await state(page);
-    const ring2 = await page.evaluate(() => [...document.querySelectorAll('#topThemeSwitch .effective')].map(b => b.dataset.themeMode).join());
-    console.log(`${scheme}: in Auto, an OS theme change moves the ring (Auto stays highlighted):`, flipped.topThemeActive === 'auto' && ring2 === other, JSON.stringify([flipped.topThemeActive, ring2]));
+    console.log(`${scheme}: in Auto, an OS theme change keeps Auto highlighted (no ring on the sun or moon) and the tooltip follows the device:`, flipped.topThemeActive === 'auto' && flipped.titles.some(t => new RegExp('following your device: ' + other).test(t)), JSON.stringify([flipped.topThemeActive, flipped.titles]));
     await context.close();
   }
   { const { context, page } = await open(1920, 1080, 'light');
