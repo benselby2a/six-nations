@@ -3752,7 +3752,10 @@ body .cell-score .joker-inline { width: 1.25rem; height: 1.25rem; font-size: 0.8
     background-repeat: no-repeat, no-repeat;
     background-position: right 0.9rem center, right center;
     background-size: 16px 16px, 2.8rem 100%;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23f3c85a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' d='M3 5.5l5 5 5-5'/%3E%3C/svg%3E"), linear-gradient(#2a1d00, #2a1d00);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' d='M3 5.5l5 5 5-5'/%3E%3C/svg%3E"), linear-gradient(var(--bar-bg), var(--bar-bg));   /* the chevron block is the app's header green (not black) */
+}
+:root[data-theme="dark"] #appView .round-select, :root[data-theme="dark"] .round-select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23f5cf6a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' d='M3 5.5l5 5 5-5'/%3E%3C/svg%3E"), linear-gradient(var(--surface-2), var(--surface-2));   /* dark theme: the app's green-tinted panel colour with a gold chevron */
 }
 .round-select:hover { background-color: #f0bc3c; }
 .round-select option { background: #ffffff; color: #10241a; }
@@ -4451,14 +4454,20 @@ body.summary-compact .summary-table-wrap.sel-fade td.row-sel::after, body.summar
 .xl-grid .xl-total td { background: var(--xl-total); font-weight: 800; }
 .xl-grid .xl-total .xl-label { color: var(--xl-text); }
 
-/* The round picker (shown under "Current round") sits in the toolbar row: to the right of the All matches / Current round toggle on wide desktops (1100px and up), where it is only as wide as its longest round name; on phones and tablets it is on its own row below the buttons, full width, as before. Where the browser supports customisable selects (Chrome / Edge 135+) its drop-down list is themed too (panel in the app surface colour, gold selection) instead of the plain system list */
+/* The round picker (shown under "Current round") sits in the toolbar row: to the right of the All matches / Current round toggle on wide desktops (1300px and up), where it is only as wide as its longest round name; on phones and tablets it is on its own row below the buttons, full width, as before. Where the browser supports customisable selects (Chrome / Edge 135+) its drop-down list is themed too (panel in the app surface colour, gold selection) instead of the plain system list */
 #appView .round-select:focus-visible { outline: 2px solid var(--bright-gold); outline-offset: 2px; }
 .summary-toolbar .round-select { order: 6; flex: 0 0 100%; width: 100%; margin: 0; }
 body.summary-classic .summary-toolbar .round-select { display: none !important; }
-@media (min-width: 900px) and (max-width: 1099px) { .summary-toolbar { flex-wrap: wrap; } }   /* tablets: the round picker takes its own row below the buttons */
-@media (min-width: 1100px) {
+@media (min-width: 900px) {
+    /* tablets and narrow desktops: under the buttons on its own row, only as wide as its longest round name (the empty ::after item forces the line break) */
     .summary-toolbar { flex-wrap: wrap; }
-    #appView .summary-toolbar .round-select { order: 1; flex: 0 0 auto; width: max-content; min-width: 0; max-width: 100%; }
+    .summary-toolbar:has(.round-select:not(.hidden))::after { content: ''; order: 5; flex: 0 0 100%; height: 0; }
+    #appView .summary-toolbar .round-select { order: 6; flex: 0 0 auto; width: max-content; min-width: 0; max-width: 100%; }
+}
+@media (min-width: 1300px) {
+    /* wide desktops, where there is room: beside the Current round toggle */
+    .summary-toolbar:has(.round-select:not(.hidden))::after { display: none; }
+    #appView .summary-toolbar .round-select { order: 1; }
 }
 @supports (appearance: base-select) {
     @media (min-width: 1100px) {
