@@ -4493,3 +4493,10 @@ body.summary-classic .summary-toolbar .round-select { display: none !important; 
     html.safari-desktop body:not(.summary-classic) .summary-table-wrap .summary-sticky-zone { display: none !important; }
     html.safari-desktop body:not(.summary-classic) .summary-table-wrap .summary-table:not(.summary-table-clone) thead th { position: sticky; top: 0; }
 }
+
+/* Phones: tighter rows in Default and Jumbo (less padding, a shorter score and points line), so more of the table fits on the screen */
+@media (max-width: 600px) {
+    body.summary-compact:not(.summary-simple) .summary-table td.prediction-cell .cell-score { height: 1.45rem; }
+    body.summary-compact:not(.summary-simple) .summary-table td.prediction-cell .points-earned { height: 1.3rem; margin-top: 0.05rem; }
+    body.summary-simple .summary-table tbody td { padding-top: 0.3rem; padding-bottom: 0.3rem; }
+}
