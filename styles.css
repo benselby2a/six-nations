@@ -4451,11 +4451,14 @@ body.summary-compact .summary-table-wrap.sel-fade td.row-sel::after, body.summar
 .xl-grid .xl-total td { background: var(--xl-total); font-weight: 800; }
 .xl-grid .xl-total .xl-label { color: var(--xl-text); }
 
-/* The round picker (shown under "Current round"): it keeps its gold look; on wide desktops it is only as wide as its longest round name, to the left under the tabs, and where the browser supports customisable selects (Chrome / Edge 135+) its drop-down list is themed too (white or dark panel, gold selection) instead of the plain system list */
+/* The round picker (shown under "Current round") sits in the toolbar row: to the right of the All matches / Current round toggle on wide desktops (1100px and up), where it is only as wide as its longest round name; on phones and tablets it is on its own row below the buttons, full width, as before. Where the browser supports customisable selects (Chrome / Edge 135+) its drop-down list is themed too (panel in the app surface colour, gold selection) instead of the plain system list */
 #appView .round-select:focus-visible { outline: 2px solid var(--bright-gold); outline-offset: 2px; }
+.summary-toolbar .round-select { order: 6; flex: 0 0 100%; width: 100%; margin: 0; }
+body.summary-classic .summary-toolbar .round-select { display: none !important; }
+@media (min-width: 900px) and (max-width: 1099px) { .summary-toolbar { flex-wrap: wrap; } }   /* tablets: the round picker takes its own row below the buttons */
 @media (min-width: 1100px) {
-    #appView .round-select-row { justify-content: flex-start; }
-    #appView .round-select { flex: 0 0 auto; width: max-content; min-width: 0; max-width: 100%; }
+    .summary-toolbar { flex-wrap: wrap; }
+    #appView .summary-toolbar .round-select { order: 1; flex: 0 0 auto; width: max-content; min-width: 0; max-width: 100%; }
 }
 @supports (appearance: base-select) {
     @media (min-width: 1100px) {
