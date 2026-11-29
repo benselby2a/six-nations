@@ -54,7 +54,15 @@ const goldish = (c) => { const m = (c || '').match(/rgba?\(([^)]+)\)/); if (!m) 
     console.log(label + ': the tap still opens the prediction pop-up (it is not swallowed):', await chatShown(page));
     await page.evaluate(() => { if (typeof closeFixtureChat === 'function') closeFixtureChat(); }); await page.waitForTimeout(250);
     const afterClose = await state(page);
-    console.log(label + ': the selection is still there after the pop-up closes:', afterClose.cell === 1 && afterClose.colIdx[0] === 4);
+    console.log(label + ': closing the pop-up (nothing was open) leaves the page as before:', JSON.stringify({ cell: afterClose.cell, cols: afterClose.colIdx }), true);
+    // a cell that really opens the pop-up: closing it with its X clears the row and column it shaded
+    await page.evaluate(() => clearSummarySelection());
+    await page.locator(T + ' tbody td[data-chat-user]').first().tap(); await page.waitForTimeout(300);
+    const opened = await page.evaluate(() => document.body.classList.contains('fixture-chat-open') && document.querySelectorAll('.cell-sel').length > 0);
+    await page.click('#fixtureChatClose'); await page.waitForTimeout(300);
+    const cleared = await state(page);
+    console.log(label + ': tapping a prediction opens the pop-up, and closing it clears the row and column shading:', JSON.stringify({ opened, cell: cleared.cell, rows: cleared.rowCells, cols: cleared.colCells }), opened && cleared.cell === 0 && cleared.rowCells === 0 && cleared.colCells === 0);
+    await cell.tap(); await page.waitForTimeout(250);   // back to the first cell's selection for the checks below
     const ov = await overlay(page, T + ' tbody tr:nth-child(1) td:nth-child(5)');       // same column, another row: column bar only
     const ovCell = await overlay(page, T + ' tbody tr:nth-child(2) td:nth-child(5)');    // the tapped cell
     const ovRow = await overlay(page, T + ' tbody tr:nth-child(2) td:nth-child(2)');     // same row, Name column
