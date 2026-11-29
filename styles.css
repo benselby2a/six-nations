@@ -4491,3 +4491,8 @@ body.summary-classic .summary-toolbar .round-select { display: none !important; 
 @media (min-width: 900px) {
     .summary-toolbar { justify-content: center; }
 }
+
+/* Below 1300px the round picker has its own row: the "Update ... score" button goes under it */
+@media (max-width: 1299px) {
+    #appView .summary-toolbar .summary-updated-row { order: 7; }
+}
