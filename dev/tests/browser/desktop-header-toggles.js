@@ -1,6 +1,6 @@
 // Wide screens (1100px and up): the table view switch (Compact | Classic | Jumbo) and a sun / moon pair sit in the top bar, left of the initial circle.
 // They use the same functions as the account menu's switches and stay in sync with them. Hidden below 1100px (phones and tablets are untouched).
-// The view switch only shows on Match Summary; sun / moon forces Light / Dark (Auto stays in the menu: then the icon of the theme showing is
+// The view switch only shows on Match Summary; sun / moon forces Light / Dark and Auto follows the device (then the icon of the theme showing is
 // highlighted and the tooltip says so).
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -93,16 +93,18 @@ const SHOTS = '/tmp/claude-0/-home-user-six-nations/55e70b8c-24a4-53e8-973b-d120
     await page.click('#topThemeSwitch [data-theme-mode="light"]'); await page.waitForTimeout(300);
     const light = await state(page);
     console.log(`${scheme}: sun forces Light (saved, menu follows, sun highlighted):`, light.theme === 'light' && light.savedTheme === 'light' && light.topThemeActive === 'light' && light.menuThemeActive === 'light', JSON.stringify([light.theme, light.savedTheme, light.topThemeActive, light.menuThemeActive]));
-    // Auto: the icon of the theme showing is highlighted and the tooltip says it is following the device
-    await page.evaluate(() => changeTheme('auto')); await page.waitForTimeout(300);
+    // Auto: the Auto button is highlighted, the sun or moon of the theme showing gets a thin ring, and the tooltips explain it
+    await page.click('#topThemeSwitch [data-theme-mode="auto"]'); await page.waitForTimeout(300);
     const auto = await state(page);
-    console.log(`${scheme}: Auto highlights the theme showing (${scheme}) and the tooltip explains it:`, auto.topThemeActive === scheme && auto.menuThemeActive === 'auto' && auto.titles.every(t => /^Auto \(following your device\): click to force (Light|Dark)$/.test(t)), JSON.stringify([auto.topThemeActive, auto.titles]));
+    const ring = await page.evaluate(() => [...document.querySelectorAll('#topThemeSwitch .effective')].map(b => b.dataset.themeMode).join());
+    console.log(`${scheme}: the Auto button follows the device: Auto highlighted (saved auto, menu follows), the ${scheme} icon ringed, tooltips explain it:`, auto.topThemeActive === 'auto' && auto.savedTheme === 'auto' && auto.menuThemeActive === 'auto' && ring === scheme && auto.titles.some(t => /^Auto: follows your device/.test(t)) && auto.titles.some(t => /following your device: (dark|light)/.test(t)), JSON.stringify([auto.topThemeActive, ring, auto.titles]));
     await page.screenshot({ path: SHOTS + `bar-1440-${scheme}-auto.png`, clip: { x: 0, y: 0, width: 1440, height: 130 } });
     // the OS theme changes while Auto: the highlight follows
     const other = scheme === 'dark' ? 'light' : 'dark';
     await page.emulateMedia({ colorScheme: other }); await page.waitForTimeout(400);
     const flipped = await state(page);
-    console.log(`${scheme}: in Auto, an OS theme change moves the highlight:`, flipped.topThemeActive === other, JSON.stringify(flipped.topThemeActive));
+    const ring2 = await page.evaluate(() => [...document.querySelectorAll('#topThemeSwitch .effective')].map(b => b.dataset.themeMode).join());
+    console.log(`${scheme}: in Auto, an OS theme change moves the ring (Auto stays highlighted):`, flipped.topThemeActive === 'auto' && ring2 === other, JSON.stringify([flipped.topThemeActive, ring2]));
     await context.close();
   }
   { const { context, page } = await open(1920, 1080, 'light');

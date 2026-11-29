@@ -157,19 +157,20 @@
                 btn.classList.toggle('active', on);
                 btn.setAttribute('aria-pressed', on ? 'true' : 'false');
             });
-            // The sun / moon pair in the top bar (wide screens) marks the theme that is showing now, even when the mode is Auto
+            // The sun / moon / Auto picker in the top bar (wide screens): the saved choice is highlighted; in Auto the sun or moon of the theme showing now gets a thin ring
             const effectiveDark = document.documentElement.getAttribute('data-theme') === 'dark';
             const top = document.getElementById('topThemeSwitch');
             if (top) {
                 top.classList.toggle('is-auto', colourMode === 'auto');
                 top.querySelectorAll('.bar-switch-btn').forEach(btn => {
-                    const dark = btn.dataset.themeMode === 'dark';
-                    const on = dark === effectiveDark;
+                    const mode = btn.dataset.themeMode;
+                    const on = mode === colourMode;
                     btn.classList.toggle('active', on);
+                    btn.classList.toggle('effective', colourMode === 'auto' && (mode === 'dark') === effectiveDark && mode !== 'auto');
                     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-                    btn.title = colourMode === 'auto'
-                        ? `Auto (following your device): click to force ${dark ? 'Dark' : 'Light'}`
-                        : (dark ? 'Moon: dark mode' : 'Sun: light mode');
+                    if (mode === 'light') btn.title = colourMode === 'auto' ? 'Sun: force light mode (now following your device: ' + (effectiveDark ? 'dark' : 'light') + ')' : 'Sun: light mode';
+                    else if (mode === 'dark') btn.title = colourMode === 'auto' ? 'Moon: force dark mode (now following your device: ' + (effectiveDark ? 'dark' : 'light') + ')' : 'Moon: dark mode';
+                    else btn.title = 'Auto: follows your device\'s light or dark setting' + (colourMode === 'auto' ? ' (on now: ' + (effectiveDark ? 'dark' : 'light') + ')' : '');
                 });
             }
         }
