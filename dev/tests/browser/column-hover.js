@@ -97,8 +97,7 @@ const mock = `
   })};
 })();`;
 
-// The match in play (kick-off passed, no result yet, within 3 hours), or else the next match, gets a faint column tint in Compact and Focus (not Classic).
-// Time is fixed with page.clock so each case is exact. 2026 fixtures: 1 (result in), 2 Sat 7 Feb 14:10, 3 Sat 7 Feb 16:40, 4 + 5 both Sat 14 Feb 14:10 (simultaneous), 6 Sun 15 Feb 15:10
+// Fixtures used below (2026): 1 (result in), 2 Sat 7 Feb 14:10, 3 Sat 7 Feb 16:40, 4 + 5 both Sat 14 Feb 14:10, 6 Sun 15 Feb 15:10
 const FIXTURES = [
   {id:1,year:2026,round:1,date:'Thu, Feb 5',time:'20:10',team1:'France',team2:'Ireland',actual_score1:30,actual_score2:20,actual_tries1:4,actual_tries2:2,joker_eligible:true},
   {id:2,year:2026,round:1,date:'Sat, Feb 7',time:'14:10',team1:'Italy',team2:'Scotland',actual_score1:null,actual_score2:null,actual_tries1:null,actual_tries2:null,joker_eligible:false},
