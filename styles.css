@@ -3911,6 +3911,7 @@ body .cell-score .joker-inline { width: 1.25rem; height: 1.25rem; font-size: 0.8
 
 /* PDF view: the A4 sheet drawn in HTML. Every cell carries its own light and dark colours as variables. */
 .pdfv-wrap { width: 100%; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; margin: 0 0 1.5rem; border-radius: 8px; border: 1px solid var(--line-strong); }
+.pdfv-tip { margin: 0 0 0.5rem; font-size: 0.85rem; color: var(--muted); }
 .pdfv-stage { position: relative; }
 .pdfv-sheet { --pdfv-k: 1; --pdfv-thin: calc(1.32px * var(--pdfv-k)); box-sizing: border-box; font-family: Helvetica, Arial, sans-serif; background: #fff; color: #111; }
 .pdfv-title { font-weight: 700; font-size: calc(18.7px * var(--pdfv-k));  line-height: 1.1; color: #111; }

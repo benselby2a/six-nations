@@ -213,7 +213,7 @@ function buildPdfStyleViewHtml(matchList, sortedUsers) {
     // "Updated Sat, 21 Nov 2026 at 07:26": the day and time the data was last fetched, worded like the export's "Exported ... at ..."
     const stamp = new Date(typeof lastDataRefreshAt === 'number' ? lastDataRefreshAt : Date.now());
     const updated = `${stamp.toLocaleDateString('en-GB', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' })} at ${stamp.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
-    return `<div class="pdfv-wrap" id="pdfViewWrap"><div class="pdfv-stage" id="pdfViewStage"><div class="pdfv-sheet" id="pdfViewSheet" style="width:${px(PDFV_SHEET_W)};padding:${mm(3)}">`
+    return pdfvTipHtml() + `<div class="pdfv-wrap" id="pdfViewWrap"><div class="pdfv-stage" id="pdfViewStage"><div class="pdfv-sheet" id="pdfViewSheet" style="width:${px(PDFV_SHEET_W)};padding:${mm(3)}">`
         + `<div class="pdfv-title">${escapeHtml(String(selectedYear || stamp.getFullYear()))} Six Nations Guesser</div>`
         + `<div class="pdfv-sub">Updated ${updated}</div>`
         + `<table class="pdfv-table" style="width:${mm(tableWidth)}"><colgroup>${colgroup}</colgroup>`
@@ -294,6 +294,15 @@ window.addEventListener('resize', fitPdfView);
 
 // ---- Click a player's prediction: an Excel-style window with how the points were made (the same numbers as the summary's scoring) ----
 // The window is drawn at the top level of the page (outside the scaled sheet), at normal size, in the sheet's own colours.
+// One-time tip above the Classic sheet: hidden for good (localStorage) once a result has been clicked
+const PDFV_TIP_KEY = 'rugbyPredictorClassicTipSeen';
+function pdfvTipSeen() { try { return localStorage.getItem(PDFV_TIP_KEY) === '1'; } catch (e) { return false; } }
+function pdfvTipHtml() { return pdfvTipSeen() ? '' : '<div class="pdfv-tip" id="pdfvTip">Click a result to view the score calculation.</div>'; }
+function pdfvDismissTip() {
+    try { localStorage.setItem(PDFV_TIP_KEY, '1'); } catch (e) { /* private mode: it just shows again next time */ }
+    const tip = document.getElementById('pdfvTip');
+    if (tip) tip.remove();
+}
 function enablePdfvCellClicks(wrap) {
     let down = null, pinched = false;
     wrap.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, moved: false }; });
@@ -305,6 +314,7 @@ function enablePdfvCellClicks(wrap) {
         if (!cell || !wrap.contains(cell)) return;
         if ((down && down.moved) || pinched) { down = null; return; }   // a scroll, drag or pinch is not a click
         down = null;
+        pdfvDismissTip();
         pdfvOpenCellWindow(cell.dataset.predUser, Number(cell.dataset.predMatch), cell);
     });
 }
@@ -376,9 +386,7 @@ function pdfvOpenCellWindow(username, matchId, opener) {
         ['Prediction', predText, '', 'pred'],
         ['Result', resultText, '']
     ].concat(rows.map(r => [r[0], r[1], String(r[2])]))
-        .concat(played && pred ? [['Total points', '', String(total), 'total']] : [])
-        .concat(match.actualTries1 !== null && match.actualTries2 !== null ? [['Tries in match', String(match.actualTries1 + match.actualTries2), '']] : [])
-        .concat(user.totalTries != null ? [['Tries guess (season)', String(user.totalTries), '']] : []);
+        .concat(played && pred ? [['Total points', '', String(total), 'total']] : []);
     const cells = gridRows.map((r, i) => `<tr class="${r[3] ? 'xl-' + r[3] : ''}"><td class="xl-label">${escapeHtml(r[0])}</td><td class="xl-value">${escapeHtml(r[1])}</td><td class="xl-pts">${escapeHtml(r[2])}</td></tr>`).join('');
     const box = document.createElement('div');
     box.id = 'pdfvCellWindow';
