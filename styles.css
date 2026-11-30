@@ -4505,4 +4505,6 @@ body.summary-classic .summary-toolbar .round-select { display: none !important; 
    The cell carries a 3px strip of its own (opaque) colour past its left edge; the scroller clips it, so it only ever covers a sliver that would otherwise leak.
    (The box nudge in alignSummaryBox does the same job by aligning pixels; this works even when the browser still rounds differently.) */
 body.summary-compact .summary-table td.rank-col::before,
-body.summary-compact .summary-table th.rank-col::before { content: ''; position: absolute; top: 0; bottom: -1px; left: -3px; width: 3px; background: inherit; pointer-events: none; }
+body.summary-compact .summary-table th.rank-col::before { content: ''; position: absolute; top: 0; bottom: -1px; left: -4px; width: 4px; background: inherit; pointer-events: none; }
+/* the same for the seam between the Rank and Name cells (the two pinned cells can meet at a fraction of a pixel) */
+body.summary-compact .summary-table td.competitor-name::before { content: ''; position: absolute; top: 0; bottom: -1px; left: -2px; width: 2px; background: inherit; pointer-events: none; }
