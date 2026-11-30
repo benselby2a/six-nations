@@ -342,6 +342,20 @@ function alignSummaryBox(box) {
     box.style.setProperty('--box-nudge', nudge.toFixed(4) + 'px');
     return nudge;
 }
+// iPhone/iPad: the scrolling layer bleeds a device pixel of the scrolled scores into the box's (transparent) left border, outside every cell, so nothing in
+// the table can paint over it. A page-coloured strip OUTSIDE the scroller (a sibling in the wrap, above the table's cells, below the pinned header copy) covers that border.
+function coverSummaryBoxEdge(wrap, box) {
+    if (!BOX_NUDGE_NEEDED || !wrap || !box) return;
+    let cover = wrap.querySelector(':scope > .summary-edge-cover');
+    if (!cover) { cover = document.createElement('div'); cover.className = 'summary-edge-cover'; cover.setAttribute('aria-hidden', 'true'); wrap.appendChild(cover); }
+    // exact (fractional) positions: offsetLeft rounds, and the nudged box sits a fraction of a pixel off
+    const w = wrap.getBoundingClientRect(), b = box.getBoundingClientRect();
+    const border = parseFloat(getComputedStyle(box).borderLeftWidth) || box.clientLeft;
+    cover.style.left = (b.left - w.left - wrap.clientLeft).toFixed(3) + 'px';
+    cover.style.top = (b.top - w.top - wrap.clientTop).toFixed(3) + 'px';
+    cover.style.width = border + 'px';
+    cover.style.height = b.height.toFixed(3) + 'px';
+}
 function sizeSummaryStickyHead() {
     const wrap = document.querySelector('.summary-table-wrap');
     if (!wrap) return;
@@ -349,6 +363,7 @@ function sizeSummaryStickyHead() {
     if (SAFARI_DESKTOP) fitSafariBox();   // (clears the height limit when the window has gone narrower)
     const box = wrap.querySelector('.summary-container');
     const nudge = alignSummaryBox(box);
+    coverSummaryBoxEdge(wrap, box);
     const table = box.querySelector('table.summary-table');
     const inner = wrap.querySelector('.summary-sticky-inner');
     const copy = inner.querySelector('.summary-sticky-scroll table');

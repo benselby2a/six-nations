@@ -4499,6 +4499,8 @@ body.summary-classic .summary-toolbar .round-select { display: none !important; 
     body.summary-compact:not(.summary-simple) .summary-table td.prediction-cell .cell-score { height: 1.45rem; }
     body.summary-compact:not(.summary-simple) .summary-table td.prediction-cell .points-earned { height: 1.3rem; margin-top: 0.05rem; }
     body.summary-simple .summary-table tbody td { padding-top: 0.3rem; padding-bottom: 0.3rem; }
+    /* the name sits closer to the position number */
+    body.summary-compact .summary-table td.competitor-name, body.summary-compact .summary-table th.competitor-col { padding-left: 0.2rem; }
 }
 
 /* Default and Jumbo: whatever fraction of a device pixel the pinned Rank cell starts at, nothing of the scrolled scores may show to its left.
@@ -4516,3 +4518,6 @@ body.summary-compact .summary-table th.competitor-col::before { content: ''; pos
     .summary-table thead th.rank-col::after { content: ''; position: absolute; top: 0; bottom: 0; left: 100%; width: 2px; background: var(--gold); pointer-events: none; }
     :root[data-theme="dark"] .summary-table thead th.rank-col::after { background: var(--bar-bg); }
 }
+
+/* iPhone/iPad: the page-coloured cover over the table box's left border (coverSummaryBoxEdge in js/app-bar.js): above the pinned cells (z-index up to 36), below the pinned header copy (40) */
+.summary-edge-cover { position: absolute; z-index: 38; background: var(--bg); pointer-events: none; }
