@@ -4508,15 +4508,13 @@ body.summary-classic .summary-toolbar .round-select { display: none !important; 
    (The box nudge in alignSummaryBox does the same job by aligning pixels; this works even when the browser still rounds differently.) */
 body.summary-compact .summary-table td.rank-col::before,
 body.summary-compact .summary-table th.rank-col::before { content: ''; position: absolute; top: 0; bottom: -1px; left: -4px; width: 4px; background: inherit; pointer-events: none; }
-/* the same for the seam between the Rank and Name cells (the two pinned cells can meet at a fraction of a pixel) */
-body.summary-compact .summary-table tr:not(.current-user-row) td.competitor-name::before,
-body.summary-compact .summary-table th.competitor-col::before { content: ''; position: absolute; top: 0; bottom: 0; left: -2px; width: 2px; background: inherit; pointer-events: none; }   /* bottom: 0, so the row's bottom line is not cut at the seam */
 
 /* iPhone (Safari and the Home Screen app): the header cells' colour is clipped to their padding box (see the spacer rules above), so any gap where the # cell meets the Competitor cell shows the
    page colour as a thin white line. A 2px strip of the # cell's colour (a pseudo-element, so it stays below the spacer above the header) spills over the seam; the Competitor cell sits above/below it in the same colour. */
 @supports (-webkit-touch-callout: none) {
-    .summary-table thead th.rank-col::after { content: ''; position: absolute; top: 0; bottom: 0; left: 100%; width: 2px; background: var(--gold); pointer-events: none; }
-    :root[data-theme="dark"] .summary-table thead th.rank-col::after { background: var(--bar-bg); }
+    /* not while a tap highlights the # or Competitor column: the strip would sit unshaded over the shading (the tap's ::after overlay) */
+    .summary-table thead th.rank-col:not(.col-sel):not(:has(+ th.col-sel))::after { content: ''; position: absolute; top: 0; bottom: 0; left: 100%; width: 2px; background: var(--gold); pointer-events: none; }
+    :root[data-theme="dark"] .summary-table thead th.rank-col:not(.col-sel):not(:has(+ th.col-sel))::after { background: var(--bar-bg); }
 }
 
 /* iPhone/iPad: the page-coloured cover over the table box's left border (coverSummaryBoxEdge in js/app-bar.js): above the pinned cells (z-index up to 36), below the pinned header copy (40) */
