@@ -4507,4 +4507,5 @@ body.summary-classic .summary-toolbar .round-select { display: none !important; 
 body.summary-compact .summary-table td.rank-col::before,
 body.summary-compact .summary-table th.rank-col::before { content: ''; position: absolute; top: 0; bottom: -1px; left: -4px; width: 4px; background: inherit; pointer-events: none; }
 /* the same for the seam between the Rank and Name cells (the two pinned cells can meet at a fraction of a pixel) */
-body.summary-compact .summary-table td.competitor-name::before { content: ''; position: absolute; top: 0; bottom: -1px; left: -2px; width: 2px; background: inherit; pointer-events: none; }
+body.summary-compact .summary-table tr:not(.current-user-row) td.competitor-name::before,
+body.summary-compact .summary-table th.competitor-col::before { content: ''; position: absolute; top: 0; bottom: 0; left: -2px; width: 2px; background: inherit; pointer-events: none; }   /* bottom: 0, so the row's bottom line is not cut at the seam */
