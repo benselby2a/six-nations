@@ -127,16 +127,18 @@
         async function loadYearData() {
             if (tourDemoActive) return;   // the guided tour is showing example data
             applySelectedYearMatches();
-            const [loadedUsers, loadedSettings, loadedRules, loadedJokerSelections] = await Promise.all([
+            const [loadedUsers, loadedSettings, loadedRules, loadedJokerSelections, loadedBankerSelections] = await Promise.all([
                 Storage.getUsers(),
                 Storage.getSettings(),
                 Storage.getActiveScoringRules(),
-                Storage.getUserJokerSelections()
+                Storage.getUserJokerSelections(),
+                Storage.getUserBankerSelections()
             ]);
             users = loadedUsers;
             appSettings = loadedSettings;
             activeScoringRules = loadedRules;
             userJokerSelections = loadedJokerSelections;
+            userBankerSelections = loadedBankerSelections || {};
             updateChallengeSubtitleYear();
             lastDataRefreshAt = Date.now();
             updateSummaryUpdatedAt();

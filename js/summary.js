@@ -6,7 +6,7 @@
         let lastSummarySignature = null;
         function summarySignature() {
             try {
-                return JSON.stringify([selectedYear, matches, users, appSettings, userJokerSelections, activeScoringRules, currentFilter, selectedRound, currentUsername, isGuest, summaryViewMode]);
+                return JSON.stringify([selectedYear, matches, users, appSettings, userJokerSelections, userBankerSelections, activeScoringRules, currentFilter, selectedRound, currentUsername, isGuest, summaryViewMode]);
             } catch (e) { return null; }
         }
         function showSummary() {
@@ -67,13 +67,13 @@
             
             if (filteredMatches.length === 0) {
                 container.innerHTML = '<p style="text-align: center; font-size: 1.2rem; opacity: 0.7;">No matches match the current filter.</p>';
-                const sortedUsersForPrizeOnly = allUsers
+                const prizeOnlyRows = allUsers
                     .map(username => ({
                         username: username,
                         nickname: toTitleCase(users[username].nickname || username),
                         totalPoints: calculatePoints(username)
-                    }))
-                    .sort((a, b) => b.totalPoints - a.totalPoints);
+                    }));
+                const sortedUsersForPrizeOnly = sortUsersByStanding(prizeOnlyRows);
                 renderPrizeMoneyPanel(sortedUsersForPrizeOnly);
                 renderWormChart(sortedUsersForPrizeOnly);
                 updateLeaderboard();
@@ -136,7 +136,7 @@
                             <div class="match-date">${match.date} - ${match.time}</div>
                         </div>
                         <div class="match-header-bottom">
-                            <div class="match-result-row">${hasResult ? `<div class="match-result">${match.actualScore1}${simple ? '-' : ' - '}${match.actualScore2}</div>` : '<div class="no-result">-</div>'}${match.jokerEligible ? (simple ? '<span class="sr-only">Joker</span>' : '<span class="joker-inline" aria-hidden="true">🃏</span>') : ''}</div>
+                            <div class="match-result-row">${hasResult ? `<div class="match-result">${match.actualScore1}${simple ? '-' : ' - '}${match.actualScore2}</div>` : '<div class="no-result">-</div>'}${match.jokerEligible ? (simple ? '<span class="sr-only">Joker</span>' : '<span class="joker-inline" aria-hidden="true">🃏</span>') : ''}${getMatchMultiplier(match) !== 1 ? `<span class="match-mult-badge" title="Super match: points x${formatMultiplier(getMatchMultiplier(match))}">×${formatMultiplier(getMatchMultiplier(match))}</span>` : ''}</div>
                             <div class="match-tries${hasTries ? '' : ' match-tries-empty'}">${hasTries ? `(${totalMatchTries} tries)` : '&nbsp;'}</div>
                             <div class="match-extras">${match.jokerEligible && !simple ? '<span class="joker-indicator joker-eligible-icon" title="Joker eligible" role="img" aria-label="Joker eligible">🃏</span>' : ''}</div>
                         </div>
@@ -152,28 +152,17 @@
             html += '<tbody>';
             
             // Sort competitors by total points
-            const sortedUsers = allUsers
+            const sortedUsers = sortUsersByStanding(allUsers
                 .map(username => ({
                     username: username,
                     nickname: toTitleCase(users[username].nickname || username),
                     totalPoints: calculatePoints(username)
-                }))
-                .sort((a, b) => b.totalPoints - a.totalPoints);
+                })));
             
             // Row for each competitor
             sortedUsers.forEach((user, index) => {
-                // Calculate rank (handle ties)
-                let rank = index + 1;
-                if (index > 0 && sortedUsers[index - 1].totalPoints === user.totalPoints) {
-                    // Same points as previous user, find the first user with this score
-                    for (let i = index - 1; i >= 0; i--) {
-                        if (sortedUsers[i].totalPoints === user.totalPoints) {
-                            rank = i + 1;
-                        } else {
-                            break;
-                        }
-                    }
-                }
+                // Calculate rank (rows level on points and tie-breakers share a rank)
+                const rank = getStandingRank(sortedUsers, index);
                 
                 // Check if this is the current logged in user
                 const isCurrentUser = user.username === currentUsername;
@@ -203,8 +192,9 @@
                     let pointsClass = 'points-0';
                     let tooltipContent = '';
                     const isJoker = isUserJokerForMatch(user.username, match.id);
+                    const isBanker = isUserBankerForMatch(user.username, match.id);
                     const breakdown = hasResult
-                        ? getMatchPointsBreakdown(pred, match, isJoker)
+                        ? getMatchPointsBreakdown(pred, match, isJoker, user.username)
                         : null;
 
                     if (hasResult && breakdown) {
@@ -219,7 +209,7 @@
                         tooltipContent += `<span class="tooltip-line">Actual: ${match.actualScore1} - ${match.actualScore2}</span>`;
                         if (breakdown.summary) {
                             breakdown.summary.split(' + ').forEach(part => {
-                                const className = part.startsWith('Joker Bonus')
+                                const className = (part.startsWith('Joker') || part.startsWith('Banker'))
                                     ? 'joker-bonus'
                                     : breakdown.correctResult
                                         ? 'bonus'
@@ -251,12 +241,16 @@
                     }
 
                     if (isJoker) {
-                        tooltipContent += `<span class="tooltip-line joker-bonus">🃏 Joker selection: points are doubled</span>`;
+                        tooltipContent += `<span class="tooltip-line joker-bonus">🃏 Joker selection: points x${getEffectiveScoringRules().extras.jokerMultiplier}</span>`;
+                    }
+                    if (isBanker) {
+                        const bk = getEffectiveScoringRules().extras.banker;
+                        tooltipContent += `<span class="tooltip-line joker-bonus">🏦 Banker: points x${formatMultiplier(bk.multiplier)} if the result is right${bk.penalty > 0 ? `, -${bk.penalty} if wrong` : ''}</span>`;
                     }
                     const tipClass = tooltipContent.replace(/<[^>]*>/g, '').trim() ? 'tooltip' : 'tooltip tooltip-empty';
 
                     // Every cell has the same slots, so rows line up: the score, the points pill, then one line holding the Joker and the top emoji
-                    const scoreLine = `<div class="cell-score"><span class="${score1Class}">${score1}</span>${simple ? '-' : ' - '}<span class="${score2Class}">${score2}</span>${isJoker ? (simple ? '<span class="sr-only">Joker</span>' : '<span class="joker-inline" aria-hidden="true">🃏</span>') : ''}</div>`;
+                    const scoreLine = `<div class="cell-score"><span class="${score1Class}">${score1}</span>${simple ? '-' : ' - '}<span class="${score2Class}">${score2}</span>${isJoker ? (simple ? '<span class="sr-only">Joker</span>' : '<span class="joker-inline" aria-hidden="true">🃏</span>') : ''}${isBanker ? (simple ? '<span class="banker-mark" aria-hidden="true">B</span><span class="sr-only">Banker</span>' : '<span class="banker-inline" role="img" aria-label="Banker" title="Banker">🏦</span>') : ''}</div>`;
                     const pointsLine = hasResult
                         ? `<span class="points-earned ${pointsClass}">${pointsEarned} pts</span>`
                         : '<span class="points-earned points-placeholder">&nbsp;</span>';

@@ -24,6 +24,7 @@ app-bar.js
 export-pdf.js
 pdf-view.js
 rules-admin.js
+rules-extras-admin.js
 recovery-usage.js
 unsaved-changes.js
 whats-new.js

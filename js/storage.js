@@ -26,8 +26,24 @@
             actualScore2: m.actual_score2,
             actualTries1: m.actual_tries1,
             actualTries2: m.actual_tries2,
-            jokerEligible: m.joker_eligible || false
+            jokerEligible: m.joker_eligible || false,
+            pointsMultiplier: Number(m.points_multiplier) > 0 ? Number(m.points_multiplier) : 1
         });
+
+        // Before supabase/flexible_scoring_migration.sql has run, the new column / table is missing: treat that as "not used yet"
+        function isMissingSchemaError(error) {
+            if (!error) return false;
+            const code = String(error.code || '');
+            const text = `${error.message || ''} ${error.details || ''} ${error.hint || ''}`;
+            return ['42P01', '42703', 'PGRST204', 'PGRST205', 'PGRST200'].includes(code)
+                || /does not exist|could not find|schema cache/i.test(text);
+        }
+
+        // Delete a year's Banker picks; a missing table (migration not run yet) is not an error
+        async function deleteBankerSelectionsForMatches(matchIds) {
+            const result = await supabaseClient.from('user_banker_selections').delete().in('match_id', matchIds);
+            return isMissingSchemaError(result.error) ? { error: null } : result;
+        }
 
         const Storage = {
             // Users - get all users as object keyed by username
@@ -416,6 +432,7 @@
                 if (matchIds.length > 0) {
                     steps.push(['predictions', () => supabaseClient.from('predictions').delete().in('match_id', matchIds)]);
                     steps.push(['user_joker_selections', () => supabaseClient.from('user_joker_selections').delete().in('match_id', matchIds)]);
+                    steps.push(['user_banker_selections', () => deleteBankerSelectionsForMatches(matchIds)]);
                 }
                 steps.push(['user_tries', () => supabaseClient.from('user_tries').delete().eq('year', year)]);
 
@@ -457,6 +474,7 @@
                 if (matchIds.length > 0) {
                     steps.push(['predictions', () => supabaseClient.from('predictions').delete().in('match_id', matchIds)]);
                     steps.push(['user_joker_selections', () => supabaseClient.from('user_joker_selections').delete().in('match_id', matchIds)]);
+                    steps.push(['user_banker_selections', () => deleteBankerSelectionsForMatches(matchIds)]);
                     steps.push(['matches', () => supabaseClient.from('matches').delete().eq('year', year)]);
                 }
                 steps.push(['user_tries', () => supabaseClient.from('user_tries').delete().eq('year', year)]);
@@ -502,7 +520,8 @@
                     actual_score2: m.actualScore2,
                     actual_tries1: m.actualTries1,
                     actual_tries2: m.actualTries2,
-                    joker_eligible: m.jokerEligible || false
+                    joker_eligible: m.jokerEligible || false,
+                    points_multiplier: Number(m.pointsMultiplier) > 0 ? Number(m.pointsMultiplier) : 1
                 }));
 
                 const { data: existingMatches, error: existingError } = await supabaseClient
@@ -531,9 +550,15 @@
                 }
 
                 if (rows.length > 0) {
-                    const { error: upsertError } = await supabaseClient
+                    let { error: upsertError } = await supabaseClient
                         .from('matches')
                         .upsert(rows, { onConflict: 'id' });
+                    if (upsertError && isMissingSchemaError(upsertError)) {
+                        // points_multiplier arrives with the flexible scoring migration; until then save without it
+                        ({ error: upsertError } = await supabaseClient
+                            .from('matches')
+                            .upsert(rows.map(({ points_multiplier, ...rest }) => rest), { onConflict: 'id' }));
+                    }
                     if (upsertError) {
                         console.error('Error saving matches:', upsertError);
                         return;
@@ -673,6 +698,7 @@
                 if (matchIds.length > 0) {
                     steps.push(['predictions', () => supabaseClient.from('predictions').delete().in('match_id', matchIds)]);
                     steps.push(['user_joker_selections', () => supabaseClient.from('user_joker_selections').delete().in('match_id', matchIds)]);
+                    steps.push(['user_banker_selections', () => deleteBankerSelectionsForMatches(matchIds)]);
                     steps.push(['matches', () => supabaseClient.from('matches').delete().eq('year', year)]);
                 }
                 steps.push(['user_tries', () => supabaseClient.from('user_tries').delete().eq('year', year)]);
@@ -892,7 +918,8 @@
                     payoutSecondPct: Number(rule.payout_second_pct ?? 0),
                     payoutThirdPct: Number(rule.payout_third_pct ?? 0),
                     payoutClosestTriesPct: Number(rule.payout_closest_tries_pct ?? 0),
-                    closeTiers: closeTiers.length > 0 ? closeTiers : fallback.closeTiers
+                    closeTiers: closeTiers.length > 0 ? closeTiers : fallback.closeTiers,
+                    extras: (rule.extra_rules && typeof rule.extra_rules === 'object') ? rule.extra_rules : null
                 };
             },
 
@@ -942,6 +969,76 @@
                 return byUsername;
             },
 
+            // Banker picks for the selected year, username => [matchId]. Empty when the table is not there yet.
+            getUserBankerSelections: async () => {
+                const yearIdList = matches.map(m => m.id);
+                if (yearIdList.length === 0) return {};
+                const [{ data: userRows, error: usersError }, { data: selectionRows, error: selectionError }] = await Promise.all([
+                    supabaseClient.from('users').select('id, username'),
+                    supabaseClient.from('user_banker_selections').select('user_id, match_id').in('match_id', yearIdList)
+                ]);
+                if (selectionError) {
+                    if (!isMissingSchemaError(selectionError)) console.error('Error fetching banker selections:', selectionError);
+                    return {};
+                }
+                if (usersError) {
+                    console.error('Error fetching users for banker selection map:', usersError);
+                    return {};
+                }
+                const idToName = {};
+                (userRows || []).forEach(u => {
+                    const name = (u.username || '').trim().toLowerCase();
+                    if (name) idToName[u.id] = name;
+                });
+                const byUsername = {};
+                (selectionRows || []).forEach(row => {
+                    const name = idToName[row.user_id];
+                    if (!name) return;
+                    (byUsername[name] = byUsername[name] || []).push(row.match_id);
+                });
+                Object.keys(byUsername).forEach(name => {
+                    byUsername[name] = [...new Set(byUsername[name])].sort((a, b) => a - b);
+                });
+                return byUsername;
+            },
+
+            // Replace a user's Banker picks for the selected year with the supplied match IDs
+            saveUserBankerSelections: async (username, matchIds) => {
+                const normalizedUsername = (username || '').trim().toLowerCase();
+                if (!normalizedUsername) return false;
+                const { data: user, error: userError } = await supabaseClient
+                    .from('users')
+                    .select('id')
+                    .eq('username', normalizedUsername)
+                    .single();
+                if (userError || !user) {
+                    console.error('Error finding user for banker selection save:', userError);
+                    return false;
+                }
+                const yearMatchIds = matches.map(m => m.id);
+                const wanted = [...new Set((matchIds || []).map(id => parseInt(id, 10)).filter(id => Number.isInteger(id) && yearMatchIds.includes(id)))];
+                const { error: deleteError } = await supabaseClient
+                    .from('user_banker_selections')
+                    .delete()
+                    .eq('user_id', user.id)
+                    .in('match_id', yearMatchIds.filter(id => !wanted.includes(id)));
+                if (deleteError) {
+                    console.error('Error clearing banker selections:', deleteError);
+                    return false;
+                }
+                if (wanted.length > 0) {
+                    const { error: upsertError } = await supabaseClient
+                        .from('user_banker_selections')
+                        .upsert(wanted.map(matchId => ({ user_id: user.id, match_id: matchId })), { onConflict: 'user_id,match_id', ignoreDuplicates: true });
+                    if (upsertError) {
+                        console.error('Error saving banker selections:', upsertError);
+                        return false;
+                    }
+                }
+                trackUsage('save banker selections', formatUsagePayload({ username: normalizedUsername, matchIds: wanted }));
+                return true;
+            },
+
             // Save singleton scoring rules and replace close tiers.
             // Returns 1 on success, or null on failure.
             saveScoringRulesDraft: async (rules) => {
@@ -962,12 +1059,21 @@
                     payout_second_pct: Math.max(0, Number(rules && rules.payoutSecondPct) || 0),
                     payout_third_pct: Math.max(0, Number(rules && rules.payoutThirdPct) || 0),
                     payout_closest_tries_pct: Math.max(0, Number(rules && rules.payoutClosestTriesPct) || 0),
+                    extra_rules: normalizeScoringExtras(rules && rules.extras),
                     updated_at: new Date().toISOString()
                 };
 
-                const { error: upsertError } = await supabaseClient
+                let { error: upsertError } = await supabaseClient
                     .from('scoring_rules')
                     .upsert(normalized, { onConflict: 'id' });
+                if (upsertError && isMissingSchemaError(upsertError)) {
+                    // extra_rules arrives with the flexible scoring migration; until then the extras cannot be stored
+                    console.warn('scoring_rules.extra_rules is missing: run supabase/flexible_scoring_migration.sql. Saving the other rules only.');
+                    const { extra_rules, ...withoutExtras } = normalized;
+                    ({ error: upsertError } = await supabaseClient
+                        .from('scoring_rules')
+                        .upsert(withoutExtras, { onConflict: 'id' }));
+                }
                 if (upsertError) {
                     console.error('Error saving scoring rules:', upsertError);
                     return null;

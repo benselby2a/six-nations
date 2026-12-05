@@ -173,8 +173,10 @@
             let index = 0;
             while (index < sortedUsers.length) {
                 const start = index;
-                const points = sortedUsers[index].totalPoints;
-                while (index < sortedUsers.length && sortedUsers[index].totalPoints === points) {
+                // Rows level on points (and on the season's tie-breakers, when it has any) share a place
+                const keyOf = (u) => (u.tieKey !== undefined ? u.tieKey : String(u.totalPoints));
+                const key = keyOf(sortedUsers[index]);
+                while (index < sortedUsers.length && keyOf(sortedUsers[index]) === key) {
                     index += 1;
                 }
                 groups.push({
@@ -201,13 +203,21 @@
             const payoutThirdPct = Math.max(0, Number(rules.payoutThirdPct) || 0);
             const payoutClosestTriesPct = Math.max(0, Number(rules.payoutClosestTriesPct) || 0);
             const totalPool = roundMoney(entryFeeAmount * entrantCount);
+            const extras = (rules && rules.extras) || normalizeScoringExtras(null);
+            // A fixed-amount Wooden Spoon comes off the fund first; every percentage is of what is left
+            const spoonFixed = extras.spoon.mode === 'amount' ? roundMoney(Math.min(totalPool, extras.spoon.value)) : 0;
+            const pctPool = roundMoney(totalPool - spoonFixed);
 
             const pots = {
-                1: roundMoney(totalPool * payoutFirstPct / 100),
-                2: roundMoney(totalPool * payoutSecondPct / 100),
-                3: roundMoney(totalPool * payoutThirdPct / 100),
-                closestTries: roundMoney(totalPool * payoutClosestTriesPct / 100)
+                1: roundMoney(pctPool * payoutFirstPct / 100),
+                2: roundMoney(pctPool * payoutSecondPct / 100),
+                3: roundMoney(pctPool * payoutThirdPct / 100),
+                closestTries: roundMoney(pctPool * payoutClosestTriesPct / 100),
+                rounds: roundMoney(pctPool * extras.roundPrizePct / 100),
+                spoon: extras.spoon.mode === 'pct' ? roundMoney(pctPool * extras.spoon.value / 100) : spoonFixed
             };
+            const roundPrizes = calculateRoundPrizes(prizeEligibleUsers, pots.rounds);
+            const spoon = calculateSpoonPrize(prizeEligibleUsers, pots.spoon);
 
             const groups = buildRankingGroups(prizeEligibleUsers);
             const leaderboardPayouts = {};
@@ -290,6 +300,8 @@
                 entrantCount,
                 totalPool,
                 pots,
+                roundPrizes,
+                spoon,
                 groups,
                 leaderboardPayouts,
                 triesTarget,
@@ -302,6 +314,43 @@
                     ? `${formatPrizeNoteNames(Array.from(excludedPrizeUsers))} ${excludedPrizeUsers.size === 1 ? 'is' : 'are'} not in the prize fund, so the prize winners shown above skip ${excludedPrizeUsers.size === 1 ? 'them' : 'them'}.`
                     : ''
             };
+        }
+
+        // Round winner prize: the pot split evenly between the rounds; each round's top scorer(s) among prize entrants share it.
+        // While a round is still being played the leaders are shown as "leading".
+        function calculateRoundPrizes(prizeEligibleUsers, pot) {
+            if (!(pot > 0)) return [];
+            const rounds = [...new Set(matches.map(m => Number(m.round) || 0))].filter(r => r > 0).sort((a, b) => a - b);
+            if (rounds.length === 0) return [];
+            const perRound = roundMoney(pot / rounds.length);
+            return rounds.map(round => {
+                const roundMatches = matches.filter(m => m.round === round);
+                const started = roundMatches.some(isMatchComplete);
+                const complete = roundMatches.length > 0 && roundMatches.every(isMatchComplete);
+                let best = null;
+                let winners = [];
+                if (started) {
+                    prizeEligibleUsers.forEach(u => {
+                        const user = users[u.username];
+                        if (!user) return;
+                        const pts = roundMatches.reduce((sum, m) => {
+                            const p = calculateMatchPoints(user.predictions ? user.predictions[m.id] : null, m, isUserJokerForMatch(u.username, m.id), u.username);
+                            return sum + (p || 0);
+                        }, 0);
+                        if (best === null || pts > best) { best = pts; winners = [u.username]; }
+                        else if (pts === best) winners.push(u.username);
+                    });
+                }
+                return { round, perRound, complete, started, best, winners, share: winners.length ? roundMoney(perRound / winners.length) : 0 };
+            });
+        }
+
+        // Wooden Spoon: last place among prize entrants (ties share)
+        function calculateSpoonPrize(prizeEligibleUsers, pot) {
+            if (!(pot > 0) || prizeEligibleUsers.length < 2 || !matches.some(isMatchComplete)) return { pot: pot > 0 ? pot : 0, winners: [], share: 0 };
+            const lowest = Math.min(...prizeEligibleUsers.map(u => u.totalPoints));
+            const winners = prizeEligibleUsers.filter(u => u.totalPoints === lowest).map(u => u.username);
+            return { pot, winners, share: roundMoney(pot / winners.length), points: lowest };
         }
 
         function getRankGroupForRank(groups, rank) {
@@ -338,6 +387,32 @@
 
         function formatNamesForUsers(userList) {
             return (userList || []).map(u => toTitleCase(u.nickname || u.username)).join(', ');
+        }
+
+        function renderExtraPrizeCards(projection, rules) {
+            const extras = rules.extras;
+            let html = '';
+            const nameOf = (username) => toTitleCase((users[username] && users[username].nickname) || username);
+            if (extras.roundPrizePct > 0 && projection.roundPrizes.length > 0) {
+                const lines = projection.roundPrizes.map(r => {
+                    const who = !r.started ? 'TBD' : `${r.winners.map(nameOf).join(', ')} (${r.best} pts)${r.complete ? '' : ' leading'}`;
+                    return `<div><strong>Round ${r.round}:</strong> ${who} <span class="prize-row-amount">${formatCurrencyAmount(r.started ? r.share : r.perRound)}${r.winners.length > 1 ? ' each' : ''}</span></div>`;
+                }).join('');
+                html += `<div class="prize-rank-cell round-prize-card">
+                        <div class="prize-row-head">Round Winners (${extras.roundPrizePct}%, ${formatCurrencyAmount(projection.roundPrizes[0].perRound)} a round)</div>
+                        <div class="prize-row-body">${lines}</div>
+                    </div>`;
+            }
+            if (extras.spoon.value > 0) {
+                const label = extras.spoon.mode === 'pct' ? `${extras.spoon.value}%` : formatCurrencyAmount(extras.spoon.value);
+                const names = projection.spoon.winners.length ? projection.spoon.winners.map(nameOf).join(', ') : 'TBD';
+                html += `<div class="prize-rank-cell spoon-prize-card">
+                        <div class="prize-row-head">Wooden Spoon (${label})</div>
+                        <div class="prize-row-body">${names}</div>
+                        <div class="prize-row-amount">${formatCurrencyAmount(projection.spoon.winners.length ? projection.spoon.share : projection.pots.spoon)}${projection.spoon.winners.length > 1 ? ' each' : ''}</div>
+                    </div>`;
+            }
+            return html ? `<div class="prize-allocations prize-extras">${html}</div>` : '';
         }
 
         function renderPrizeMoneyPanel(sortedUsers) {
@@ -427,6 +502,7 @@
                         <div class="prize-row-amount">${formatCurrencyAmount(projection.closestTriesShare)}${closestSuffix}</div>
                     </div>
                 </div>
+                ${renderExtraPrizeCards(projection, rules)}
                 <div class="prize-subheading" style="margin-top: 0.65rem;">Provisional Closest Tries Chasers</div>
                 <div class="prize-chasers">
                     <div><strong>2nd closest:</strong> ${secondClosestText}</div>
