@@ -9,6 +9,7 @@ DROP TABLE IF EXISTS fixture_comments;
 DROP TABLE IF EXISTS predictions;
 DROP TABLE IF EXISTS user_tries;
 DROP TABLE IF EXISTS seasons;
+DROP TABLE IF EXISTS user_banker_selections;
 DROP TABLE IF EXISTS user_joker_selections;
 DROP TABLE IF EXISTS scoring_close_tiers;
 DROP TABLE IF EXISTS scoring_rules;
@@ -48,7 +49,8 @@ CREATE TABLE matches (
     actual_score2 INTEGER,
     actual_tries1 INTEGER,
     actual_tries2 INTEGER,
-    joker_eligible BOOLEAN DEFAULT FALSE
+    joker_eligible BOOLEAN DEFAULT FALSE,
+    points_multiplier NUMERIC(6,2) DEFAULT 1
 );
 
 -- Create predictions table
@@ -96,6 +98,7 @@ CREATE TABLE scoring_rules (
     payout_second_pct NUMERIC(5,2) NOT NULL DEFAULT 0,
     payout_third_pct NUMERIC(5,2) NOT NULL DEFAULT 0,
     payout_closest_tries_pct NUMERIC(5,2) NOT NULL DEFAULT 0,
+    extra_rules JSONB,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
@@ -112,6 +115,15 @@ CREATE TABLE scoring_close_tiers (
 
 -- Create multi-joker selections table
 CREATE TABLE user_joker_selections (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    match_id INTEGER NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    UNIQUE(user_id, match_id)
+);
+
+-- Create Banker selections table (flexible scoring; policies in supabase/flexible_scoring_migration.sql)
+CREATE TABLE user_banker_selections (
     id SERIAL PRIMARY KEY,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     match_id INTEGER NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
@@ -141,6 +153,7 @@ ALTER TABLE settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE scoring_rules ENABLE ROW LEVEL SECURITY;
 ALTER TABLE scoring_close_tiers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_joker_selections ENABLE ROW LEVEL SECURITY;
+ALTER TABLE user_banker_selections ENABLE ROW LEVEL SECURITY;
 ALTER TABLE usage_events ENABLE ROW LEVEL SECURITY;`;
         }
 
@@ -159,6 +172,7 @@ ALTER TABLE usage_events ENABLE ROW LEVEL SECURITY;`;
                 scoring_rules: '*',
                 scoring_close_tiers: '*',
                 user_joker_selections: '*',
+                user_banker_selections: '*',
                 fixture_comments: '*',
                 fixture_reactions: '*'
             };
@@ -192,6 +206,7 @@ ALTER TABLE usage_events ENABLE ROW LEVEL SECURITY;`;
                 if (value === null || value === undefined) return 'NULL';
                 if (typeof value === 'number') return String(value);
                 if (typeof value === 'boolean') return value ? 'TRUE' : 'FALSE';
+                if (typeof value === 'object') return `'${esc(JSON.stringify(value))}'`;   // jsonb (scoring_rules.extra_rules)
                 return `'${esc(value)}'`;
             };
             const insertRows = (title, table, columns) => {
@@ -206,14 +221,15 @@ ALTER TABLE usage_events ENABLE ROW LEVEL SECURITY;`;
 
             let sql = '';
             sql += insertRows('seasons', 'seasons', ['year']);
-            sql += insertRows('matches (all years)', 'matches', ['id', 'year', 'round', 'date', 'time', 'team1', 'team2', 'actual_score1', 'actual_score2', 'actual_tries1', 'actual_tries2', 'joker_eligible']);
+            sql += insertRows('matches (all years)', 'matches', ['id', 'year', 'round', 'date', 'time', 'team1', 'team2', 'actual_score1', 'actual_score2', 'actual_tries1', 'actual_tries2', 'joker_eligible', 'points_multiplier']);
             sql += insertRows('users', 'users', ['id', 'username', 'nickname', 'supported_teams']);
             sql += insertRows('tournament tries per year', 'user_tries', ['user_id', 'year', 'total_tries']);
             sql += insertRows('predictions (all years)', 'predictions', ['user_id', 'match_id', 'team1_score', 'team2_score']);
             sql += insertRows('user joker selections', 'user_joker_selections', ['user_id', 'match_id']);
+            sql += insertRows('user banker selections', 'user_banker_selections', ['user_id', 'match_id']);
             sql += insertRows('admin usernames', 'admin_usernames', ['username']);
             sql += insertRows('settings (including per-year prediction locks)', 'settings', ['key', 'value']);
-            sql += insertRows('scoring rules (one row per year)', 'scoring_rules', ['id', 'year', 'correct_result_points', 'perfect_score_bonus', 'draw_bonus', 'max_jokers_per_user', 'entry_fee_amount', 'payout_first_pct', 'payout_second_pct', 'payout_third_pct', 'payout_closest_tries_pct']);
+            sql += insertRows('scoring rules (one row per year)', 'scoring_rules', ['id', 'year', 'correct_result_points', 'perfect_score_bonus', 'draw_bonus', 'max_jokers_per_user', 'entry_fee_amount', 'payout_first_pct', 'payout_second_pct', 'payout_third_pct', 'payout_closest_tries_pct', 'extra_rules']);
             sql += insertRows('scoring close tiers', 'scoring_close_tiers', ['year', 'tier_order', 'within_points', 'bonus_points']);
 
             // Restore order matters: the migrations create the email columns, so the emails go in last.
@@ -222,7 +238,7 @@ ALTER TABLE usage_events ENABLE ROW LEVEL SECURITY;`;
 -- RESTORE ORDER: run everything above, then these files from the repo's supabase/ folder in order:
 --   auth_migration, years_migration, preregistered_emails_migration, registered_logins_migration,
 --   invitations_migration, users_email_migration, second_email_migration, profile_second_email_migration,
---   fixture_chat_migration, reaction_flags_migration, usage_events_trim_migration
+--   fixture_chat_migration, reaction_flags_migration, usage_events_trim_migration, flexible_scoring_migration
 -- Then run the sign-in emails and match chat below. Competitors sign in with an emailed code and link to their
 -- row by email automatically.
 -- ===========================================================================
@@ -250,6 +266,7 @@ ALTER TABLE usage_events ENABLE ROW LEVEL SECURITY;`;
                 sql += `SELECT setval('settings_id_seq', (SELECT MAX(id) FROM settings));\n`;
                 sql += `SELECT setval('scoring_close_tiers_id_seq', (SELECT MAX(id) FROM scoring_close_tiers));\n`;
                 sql += `SELECT setval('user_joker_selections_id_seq', (SELECT MAX(id) FROM user_joker_selections));\n`;
+                if ((snapshot.user_banker_selections || []).length > 0) sql += `SELECT setval('user_banker_selections_id_seq', (SELECT MAX(id) FROM user_banker_selections));\n`;
             }
 
             return sql;
@@ -291,7 +308,7 @@ ALTER TABLE usage_events ENABLE ROW LEVEL SECURITY;`;
                     <li>Empty users table</li>
                     <li>Empty predictions and user_tries tables</li>
                     <li>Empty scoring_rules (including prize fields) and scoring_close_tiers tables</li>
-                    <li>Empty user_joker_selections table</li>
+                    <li>Empty user_joker_selections and user_banker_selections tables</li>
                     <li>Empty admin_usernames table</li>
                     <li>Empty settings table</li>
                     <li>Empty usage_events table</li>

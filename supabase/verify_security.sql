@@ -135,5 +135,16 @@ select * from (
                 when has_function_privilege('anon', 'public.trim_usage_events()', 'execute')
                   or has_function_privilege('authenticated', 'public.trim_usage_events()', 'execute') then 'FAIL: clients can call the trim function'
                 else 'ok' end
+    union all
+    select 21, 'Flexible scoring: Banker picks are read-only for guests and tied to the signed-in competitor (or an admin)',
+           case when to_regclass('public.user_banker_selections') is null
+                  or not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'scoring_rules' and column_name = 'extra_rules')
+                  or not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'matches' and column_name = 'points_multiplier')
+                  then 'n/a (run supabase/flexible_scoring_migration.sql)'
+                when has_table_privilege('anon', 'public.user_banker_selections', 'insert') or has_table_privilege('anon', 'public.user_banker_selections', 'delete')
+                  or has_table_privilege('anon', 'public.user_banker_selections', 'update') then 'FAIL: guests can write'
+                when not exists (select 1 from pg_policies where tablename = 'user_banker_selections' and cmd = 'ALL'
+                                  and with_check like '%current_competitor_id%' and with_check like '%is_admin%') then 'FAIL: Banker writes are not tied to the signed-in competitor (run supabase/flexible_scoring_migration.sql)'
+                else 'ok' end
 ) checks
 order by n;

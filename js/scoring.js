@@ -37,8 +37,84 @@
                 payoutSecondPct: Math.max(0, Number(source.payoutSecondPct ?? fallback.payoutSecondPct) || 0),
                 payoutThirdPct: Math.max(0, Number(source.payoutThirdPct ?? fallback.payoutThirdPct) || 0),
                 payoutClosestTriesPct: Math.max(0, Number(source.payoutClosestTriesPct ?? fallback.payoutClosestTriesPct) || 0),
-                closeTiers: closeTiers.length > 0 ? closeTiers : fallback.closeTiers
+                closeTiers: closeTiers.length > 0 ? closeTiers : fallback.closeTiers,
+                extras: normalizeScoringExtras(source.extras)
             };
+        }
+
+        // Optional per-season scoring options (scoring_rules.extra_rules). Every option defaults to off,
+        // or to how the game has always worked, so a season with no saved extras scores exactly as before.
+        const TIE_BREAKER_KEYS = ['perfect', 'tries', 'correct', 'fewestJokers'];
+        const TIE_BREAKER_LABELS = {
+            perfect: 'most perfect scores',
+            tries: 'closest total tries guess',
+            correct: 'most correct results',
+            fewestJokers: 'fewest Jokers used'
+        };
+
+        function normalizeScoringExtras(src) {
+            const e = (src && typeof src === 'object') ? src : {};
+            const num = (value, fallback, min = 0, max = Infinity) => {
+                const n = Number(value);
+                if (value === null || value === undefined || value === '' || !Number.isFinite(n)) return fallback;
+                return Math.min(max, Math.max(min, n));
+            };
+            const bool = (value) => value === true || value === 'true';
+            const obj = (value) => (value && typeof value === 'object') ? value : {};
+            const tiers = (list) => (Array.isArray(list) ? list : [])
+                .map(t => ({ within: Math.round(num(t && t.within, 0, 0, 200)), bonus: num(t && t.bonus, 0, 0, 100) }))
+                .filter(t => t.bonus > 0)
+                .sort((a, b) => a.within - b.within)
+                .slice(0, 3);
+            const narrow = obj(e.narrowMiss);
+            const minority = obj(e.minority);
+            const streak = obj(e.streak);
+            const banker = obj(e.banker);
+            const spoon = obj(e.spoon);
+            const rounds = obj(e.roundMultipliers);
+            const byRound = {};
+            Object.keys(obj(rounds.byRound)).forEach(round => {
+                const r = parseInt(round, 10);
+                const m = num(rounds.byRound[round], 1, 0, 10);
+                if (r > 0 && m !== 1) byRound[r] = m;
+            });
+            return {
+                closeApplyTo: ['both', 'winner', 'loser'].includes(e.closeApplyTo) ? e.closeApplyTo : 'both',
+                marginTiers: tiers(e.marginTiers),
+                totalTiers: tiers(e.totalTiers),
+                totalNeedsResult: e.totalNeedsResult === undefined || e.totalNeedsResult === null ? true : bool(e.totalNeedsResult),
+                narrowMiss: { enabled: bool(narrow.enabled), margin: Math.round(num(narrow.margin, 3, 0, 200)), points: num(narrow.points, 1, 0, 100) },
+                minority: { enabled: bool(minority.enabled), pct: num(minority.pct, 25, 0, 100), points: num(minority.points, 2, 0, 100) },
+                streak: { enabled: bool(streak.enabled), length: Math.round(num(streak.length, 3, 2, 50)), points: num(streak.points, 2, 0, 100) },
+                jokerMultiplier: Number(e.jokerMultiplier) === 3 ? 3 : 2,
+                jokerMaxPerRound: Math.round(num(e.jokerMaxPerRound, 0, 0, 20)),
+                jokerPenalty: num(e.jokerPenalty, 0, 0, 100),
+                banker: {
+                    enabled: bool(banker.enabled),
+                    multiplier: num(banker.multiplier, 2, 1, 10),
+                    penalty: num(banker.penalty, 0, 0, 100)
+                },
+                roundMultipliers: { enabled: bool(rounds.enabled), byRound },
+                tieBreakers: [...new Set((Array.isArray(e.tieBreakers) ? e.tieBreakers : []).filter(k => TIE_BREAKER_KEYS.includes(k)))],
+                roundPrizePct: num(e.roundPrizePct, 0, 0, 100),
+                spoon: { mode: spoon.mode === 'pct' ? 'pct' : 'amount', value: num(spoon.value, 0, 0, 100000) }
+            };
+        }
+
+        function getRoundMultiplier(rules, round) {
+            const rm = rules && rules.extras && rules.extras.roundMultipliers;
+            if (!rm || !rm.enabled) return 1;
+            const m = Number(rm.byRound[Number(round)]);
+            return Number.isFinite(m) && m >= 0 ? m : 1;
+        }
+
+        function getMatchMultiplier(match) {
+            const m = Number(match && match.pointsMultiplier);
+            return Number.isFinite(m) && m > 0 ? m : 1;
+        }
+
+        function formatMultiplier(value) {
+            return String(Math.round(Number(value) * 100) / 100);
         }
 
         function getEffectiveScoringRules() {
@@ -80,6 +156,27 @@
             return getUserSelectedJokerMatchIds(username).includes(parsedMatchId);
         }
 
+        // Banker: one match per round per player (any match but their Joker match), when the season turns it on.
+        function getUserSelectedBankerMatchIds(username) {
+            const list = (typeof userBankerSelections === 'object' && userBankerSelections && Array.isArray(userBankerSelections[username]))
+                ? userBankerSelections[username]
+                : [];
+            const known = new Set((matches || []).map(m => m.id));
+            return [...new Set(list.map(id => Number(id)).filter(id => Number.isInteger(id) && known.has(id)))].sort((a, b) => a - b);
+        }
+
+        function isBankerEnabled() {
+            return !!getEffectiveScoringRules().extras.banker.enabled;
+        }
+
+        function isUserBankerForMatch(username, matchId) {
+            if (!isBankerEnabled()) return false;
+            const parsed = Number(matchId);
+            if (!Number.isInteger(parsed)) return false;
+            if (isUserJokerForMatch(username, parsed)) return false;
+            return getUserSelectedBankerMatchIds(username).includes(parsed);
+        }
+
         function findCloseTierForDiff(diff, rules) {
             if (!Number.isFinite(diff) || diff < 0) return null;
             const eligible = (rules.closeTiers || []).filter(tier => diff <= tier.withinPoints);
@@ -94,37 +191,119 @@
         }
 
         // Shared scoring logic used across leaderboard, summary, and PDF export.
-        function calculateMatchPoints(prediction, match, isJoker = false) {
+        // username is optional: without it the owner is found from the prediction object itself.
+        function calculateMatchPoints(prediction, match, isJoker = false, username = null) {
             if (!prediction || match.actualScore1 === null || match.actualScore2 === null) {
                 return null;
             }
-            return getMatchPointsBreakdown(prediction, match, isJoker).points;
+            return getMatchPointsBreakdown(prediction, match, isJoker, username).points;
         }
 
-        function calculateMatchPointsBreakdownWithRules(prediction, match, isJoker, rules) {
+        function findPredictionOwner(prediction, match) {
+            if (!prediction || !match || typeof users !== 'object' || !users) return null;
+            for (const username of Object.keys(users)) {
+                const preds = users[username] && users[username].predictions;
+                if (preds && preds[match.id] === prediction) return username;
+            }
+            return null;
+        }
+
+        function findBestTier(diff, tiers) {
+            if (!Number.isFinite(diff) || diff < 0) return null;
+            const eligible = (tiers || []).filter(t => diff <= t.within && t.bonus > 0);
+            if (eligible.length === 0) return null;
+            return eligible.reduce((best, t) => (!best || t.bonus > best.bonus || (t.bonus === best.bonus && t.within < best.within)) ? t : best, null);
+        }
+
+        // Share of the players who predicted this match that got the result right (0..1), or null.
+        function getCorrectResultShare(match) {
+            if (!match || match.actualScore1 === null || match.actualScore2 === null || typeof users !== 'object' || !users) return null;
+            const actual = getResult(match.actualScore1, match.actualScore2);
+            let predicted = 0;
+            let correct = 0;
+            Object.keys(users).forEach(username => {
+                const p = users[username] && users[username].predictions && users[username].predictions[match.id];
+                if (!p || p.team1 === null || p.team1 === undefined || p.team2 === null || p.team2 === undefined) return;
+                predicted += 1;
+                if (getResult(Number(p.team1), Number(p.team2)) === actual) correct += 1;
+            });
+            return predicted > 0 ? correct / predicted : null;
+        }
+
+        // Correct results in a row for this player up to and including this match (completed matches, kickoff order).
+        function getCorrectResultRunLength(username, match, prediction) {
+            if (!username || !users || !users[username] || !Array.isArray(matches)) return 0;
+            const preds = users[username].predictions || {};
+            let run = 0;
+            for (const m of matches) {
+                const current = m.id === match.id ? match : m;
+                if (current.actualScore1 === null || current.actualScore2 === null) continue;
+                const p = m.id === match.id ? prediction : preds[m.id];
+                const ok = !!p && getResult(p.team1, p.team2) === getResult(current.actualScore1, current.actualScore2);
+                run = ok ? run + 1 : 0;
+                if (m.id === match.id) return run;
+            }
+            return 0;
+        }
+
+        function emptyMatchBreakdown() {
+            return {
+                points: 0,
+                summary: '',
+                basePoints: 0,
+                correctResult: false,
+                perfectScore: false,
+                team1CloseBonus: 0,
+                team2CloseBonus: 0,
+                drawBonus: 0,
+                jokerApplied: false,
+                jokerMultiplier: 2,
+                marginBonus: 0,
+                totalBonus: 0,
+                narrowMissBonus: 0,
+                minorityBonus: 0,
+                streakBonus: 0,
+                jokerPenalty: 0,
+                bankerApplied: false,
+                bankerPenalty: 0,
+                isBanker: false,
+                matchMultiplier: 1,
+                roundMultiplier: 1,
+                extraParts: [],
+                baseExtraCount: 0
+            };
+        }
+
+        // Order: result and perfect score; close, margin and total tiers; draw, narrow miss and minority;
+        // streak; Joker or Banker; match then round multiplier; round to whole points; never below 0.
+        // ctx (optional): { username, isBanker, minorityShare, runLength }
+        function calculateMatchPointsBreakdownWithRules(prediction, match, isJoker, rules, ctx = null) {
             if (!prediction || match.actualScore1 === null || match.actualScore2 === null) {
-                return {
-                    points: 0,
-                    summary: '',
-                    basePoints: 0,
-                    correctResult: false,
-                    perfectScore: false,
-                    team1CloseBonus: 0,
-                    team2CloseBonus: 0,
-                    drawBonus: 0,
-                    jokerApplied: false
-                };
+                return emptyMatchBreakdown();
             }
 
+            const extras = rules.extras || normalizeScoringExtras(null);
+            const context = ctx || {};
             const actualResult = getResult(match.actualScore1, match.actualScore2);
             const predictedResult = getResult(prediction.team1, prediction.team2);
             const correctResult = actualResult === predictedResult;
             const parts = [];
+            // Rows for the Classic pop-up beyond the long-standing ones: [label, detail, points]
+            const extraParts = [];
             let basePoints = 0;
             let perfectScore = false;
             let team1CloseBonus = 0;
             let team2CloseBonus = 0;
             let drawBonus = 0;
+            let marginBonus = 0;
+            let totalBonus = 0;
+            let narrowMissBonus = 0;
+            let minorityBonus = 0;
+            let streakBonus = 0;
+            const actualMargin = match.actualScore1 - match.actualScore2;
+            const predictedMargin = prediction.team1 - prediction.team2;
+            const actualTotal = match.actualScore1 + match.actualScore2;
+            const predictedTotal = prediction.team1 + prediction.team2;
 
             if (correctResult) {
                 if (rules.correctResultPoints > 0) {
@@ -142,14 +321,19 @@
                         parts.push(`Perfect Score (+${rules.perfectScoreBonus})`);
                     }
                 } else {
-                    const team1Tier = findCloseTierForDiff(team1Diff, rules);
+                    // Close-score bonus for both teams (default), or only the real winner or loser (a draw counts both)
+                    const applyTo = extras.closeApplyTo || 'both';
+                    const winnerSide = actualResult === 'draw' ? null : actualResult;
+                    const sideAllowed = (side) => applyTo === 'both' || !winnerSide
+                        || (applyTo === 'winner' ? side === winnerSide : side !== winnerSide);
+                    const team1Tier = sideAllowed('team1') ? findCloseTierForDiff(team1Diff, rules) : null;
                     if (team1Tier && team1Tier.bonusPoints > 0) {
                         team1CloseBonus = team1Tier.bonusPoints;
                         basePoints += team1CloseBonus;
                         parts.push(`${match.team1} Close Score (+${team1CloseBonus})`);
                     }
 
-                    const team2Tier = findCloseTierForDiff(team2Diff, rules);
+                    const team2Tier = sideAllowed('team2') ? findCloseTierForDiff(team2Diff, rules) : null;
                     if (team2Tier && team2Tier.bonusPoints > 0) {
                         team2CloseBonus = team2Tier.bonusPoints;
                         basePoints += team2CloseBonus;
@@ -157,37 +341,160 @@
                     }
                 }
 
-                if (actualResult === 'draw' && rules.drawBonus > 0) {
-                    drawBonus = rules.drawBonus;
-                    basePoints += drawBonus;
-                    parts.push(`Draw Bonus (+${drawBonus})`);
+                const marginDiff = Math.abs(predictedMargin - actualMargin);
+                const marginTier = findBestTier(marginDiff, extras.marginTiers);
+                if (marginTier) {
+                    marginBonus = marginTier.bonus;
+                    basePoints += marginBonus;
+                    const label = marginTier.within === 0 ? 'Exact margin' : `Margin within ${marginTier.within}`;
+                    parts.push(`${label} (+${marginBonus})`);
+                    extraParts.push([label, marginDiff === 0 ? 'exact' : `off by ${marginDiff}`, marginBonus]);
                 }
             }
 
+            if (correctResult || !extras.totalNeedsResult) {
+                const totalDiff = Math.abs(predictedTotal - actualTotal);
+                const totalTier = findBestTier(totalDiff, extras.totalTiers);
+                if (totalTier) {
+                    totalBonus = totalTier.bonus;
+                    basePoints += totalBonus;
+                    const label = totalTier.within === 0 ? 'Exact total points' : `Total points within ${totalTier.within}`;
+                    parts.push(`${label} (+${totalBonus})`);
+                    extraParts.push([label, totalDiff === 0 ? 'exact' : `off by ${totalDiff}`, totalBonus]);
+                }
+            }
+
+            if (correctResult && actualResult === 'draw' && rules.drawBonus > 0) {
+                drawBonus = rules.drawBonus;
+                basePoints += drawBonus;
+                parts.push(`Draw Bonus (+${drawBonus})`);
+            }
+
+            if (!correctResult && extras.narrowMiss.enabled && extras.narrowMiss.points > 0
+                && Math.abs(actualMargin) <= extras.narrowMiss.margin && Math.abs(predictedMargin) <= extras.narrowMiss.margin) {
+                narrowMissBonus = extras.narrowMiss.points;
+                basePoints += narrowMissBonus;
+                parts.push(`Narrow miss (+${narrowMissBonus})`);
+                extraParts.push(['Narrow miss', `both margins ${extras.narrowMiss.margin} or less`, narrowMissBonus]);
+            }
+
+            if (correctResult && extras.minority.enabled && extras.minority.points > 0) {
+                const share = context.minorityShare !== undefined ? context.minorityShare : getCorrectResultShare(match);
+                if (share !== null && share !== undefined && share * 100 <= extras.minority.pct + 1e-9) {
+                    minorityBonus = extras.minority.points;
+                    basePoints += minorityBonus;
+                    parts.push(`Minority pick (+${minorityBonus})`);
+                    extraParts.push(['Minority pick', `${Math.round(share * 100)}% got it`, minorityBonus]);
+                }
+            }
+
+            if (correctResult && extras.streak.enabled && extras.streak.points > 0) {
+                const run = context.runLength !== undefined
+                    ? context.runLength
+                    : getCorrectResultRunLength(context.username || null, match, prediction);
+                if (run > 0 && run % extras.streak.length === 0) {
+                    streakBonus = extras.streak.points;
+                    basePoints += streakBonus;
+                    parts.push(`Streak of ${run} (+${streakBonus})`);
+                    extraParts.push(['Streak bonus', `${run} right in a row`, streakBonus]);
+                }
+            }
+
+            const baseExtraCount = extraParts.length;
             let points = basePoints;
-            const jokerApplied = !!isJoker && basePoints > 0;
-            if (jokerApplied) {
-                points *= 2;
-                parts.push(`Joker Bonus (x2: ${basePoints} to ${points})`);
+            const jokerMultiplier = extras.jokerMultiplier || 2;
+            let jokerApplied = false;
+            let jokerPenalty = 0;
+            let bankerApplied = false;
+            let bankerPenalty = 0;
+            const isBanker = !isJoker && !!context.isBanker && extras.banker.enabled;
+            if (isJoker && !correctResult && extras.jokerPenalty > 0) {
+                jokerPenalty = extras.jokerPenalty;
+                points -= jokerPenalty;
+                parts.push(`Joker penalty (-${jokerPenalty})`);
+                extraParts.push(['Joker penalty', 'wrong result', -jokerPenalty]);
+            } else if (isJoker && basePoints > 0) {
+                jokerApplied = true;
+                points *= jokerMultiplier;
+                parts.push(`Joker Bonus (x${jokerMultiplier}: ${basePoints} to ${points})`);
+            }
+            if (isBanker) {
+                if (correctResult) {
+                    if (points > 0 && extras.banker.multiplier !== 1) {
+                        bankerApplied = true;
+                        const before = points;
+                        points *= extras.banker.multiplier;
+                        parts.push(`Banker x${formatMultiplier(extras.banker.multiplier)} (${formatMultiplier(before)} to ${formatMultiplier(points)})`);
+                        extraParts.push(['Banker', `x${formatMultiplier(extras.banker.multiplier)}`, points - before]);
+                    }
+                } else if (extras.banker.penalty > 0) {
+                    bankerPenalty = extras.banker.penalty;
+                    points -= bankerPenalty;
+                    parts.push(`Banker penalty (-${bankerPenalty})`);
+                    extraParts.push(['Banker penalty', 'wrong result', -bankerPenalty]);
+                }
+            }
+
+            const matchMultiplier = getMatchMultiplier(match);
+            if (matchMultiplier !== 1 && points > 0) {
+                const before = points;
+                points *= matchMultiplier;
+                parts.push(`Super match x${formatMultiplier(matchMultiplier)} (${formatMultiplier(before)} to ${formatMultiplier(points)})`);
+                extraParts.push(['Super match', `x${formatMultiplier(matchMultiplier)}`, points - before]);
+            }
+            const roundMultiplier = getRoundMultiplier(rules, match.round);
+            if (roundMultiplier !== 1 && points > 0) {
+                const before = points;
+                points *= roundMultiplier;
+                parts.push(`Round ${match.round} x${formatMultiplier(roundMultiplier)} (${formatMultiplier(before)} to ${formatMultiplier(points)})`);
+                extraParts.push([`Round ${match.round}`, `x${formatMultiplier(roundMultiplier)}`, points - before]);
+            }
+            const unrounded = points;
+            points = Math.round(points);
+            if (points !== unrounded) {
+                parts.push(`rounded to ${points}`);
+                extraParts.push(['Rounded', 'to whole points', points - unrounded]);
+            }
+            const anyPenalty = jokerPenalty > 0 || bankerPenalty > 0;
+            if (points < 0) {
+                extraParts.push(['Floor', 'never below 0', -points]);
+                points = 0;
+                parts.push('never below 0');
             }
 
             return {
                 points,
-                summary: points === 0 ? '' : parts.join(' + '),
+                summary: (points === 0 && !anyPenalty) ? '' : parts.join(' + '),
                 basePoints,
                 correctResult,
                 perfectScore,
                 team1CloseBonus,
                 team2CloseBonus,
                 drawBonus,
-                jokerApplied
+                jokerApplied,
+                jokerMultiplier,
+                marginBonus,
+                totalBonus,
+                narrowMissBonus,
+                minorityBonus,
+                streakBonus,
+                jokerPenalty,
+                bankerApplied,
+                bankerPenalty,
+                isBanker,
+                matchMultiplier,
+                roundMultiplier,
+                extraParts,
+                baseExtraCount
             };
         }
 
         // Return both points and a short explanation for completed matches.
-        function getMatchPointsBreakdown(prediction, match, isJoker = false) {
+        function getMatchPointsBreakdown(prediction, match, isJoker = false, username = null) {
             const rules = getEffectiveScoringRules();
-            return calculateMatchPointsBreakdownWithRules(prediction, match, isJoker, rules);
+            const owner = username || findPredictionOwner(prediction, match);
+            const ctx = { username: owner, isBanker: !!owner && isUserBankerForMatch(owner, match.id) };
+            return calculateMatchPointsBreakdownWithRules(prediction, match, isJoker, rules, ctx);
         }
 
         // Calculate points based on scoring rules
@@ -198,11 +505,74 @@
 
             matches.forEach(match => {
                 const prediction = user.predictions[match.id];
-                const matchPoints = calculateMatchPoints(prediction, match, isUserJokerForMatch(username, match.id));
+                const matchPoints = calculateMatchPoints(prediction, match, isUserJokerForMatch(username, match.id), username);
                 if (matchPoints !== null) totalPoints += matchPoints;
             });
 
             return totalPoints;
+        }
+
+        // Tie-breaker figures for one player (only the ones the season uses are compared).
+        function getTieBreakerStats(username) {
+            const user = users[username];
+            const stats = { perfect: 0, correct: 0, triesDiff: Number.POSITIVE_INFINITY, jokersUsed: 0 };
+            if (!user) return stats;
+            matches.forEach(match => {
+                if (match.actualScore1 === null || match.actualScore2 === null) return;
+                const prediction = user.predictions && user.predictions[match.id];
+                if (!prediction) return;
+                if (getResult(prediction.team1, prediction.team2) !== getResult(match.actualScore1, match.actualScore2)) return;
+                stats.correct += 1;
+                if (prediction.team1 === match.actualScore1 && prediction.team2 === match.actualScore2) stats.perfect += 1;
+            });
+            const target = (typeof isTournamentTriesFinalized === 'function' && isTournamentTriesFinalized())
+                ? getTotalActualTries()
+                : (typeof getProjectedTournamentTriesTotal === 'function' ? getProjectedTournamentTriesTotal() : null);
+            const guess = user.totalTries;
+            if (target !== null && target !== undefined && guess !== null && guess !== undefined && guess !== '' && Number.isFinite(Number(guess))) {
+                stats.triesDiff = Math.abs(Number(guess) - target);
+            }
+            stats.jokersUsed = getUserSelectedJokerMatchIds(username).length;
+            return stats;
+        }
+
+        // Sort a list of { username, totalPoints, ... } into standings. Points first, then the season's
+        // tie-breakers in order. Each entry gets a tieKey: rows with the same tieKey share a rank.
+        // With no tie-breakers set this is a plain points sort, as it has always been.
+        function sortUsersByStanding(list) {
+            const order = getEffectiveScoringRules().extras.tieBreakers || [];
+            const rows = (list || []).slice();
+            if (order.length === 0) {
+                rows.forEach(row => { row.tieKey = String(row.totalPoints); });
+                return rows.sort((a, b) => b.totalPoints - a.totalPoints);
+            }
+            const metric = (stats, key) => {
+                if (key === 'perfect') return -stats.perfect;
+                if (key === 'correct') return -stats.correct;
+                if (key === 'tries') return stats.triesDiff;
+                if (key === 'fewestJokers') return stats.jokersUsed;
+                return 0;
+            };
+            rows.forEach(row => {
+                const stats = getTieBreakerStats(row.username);
+                row.tieValues = order.map(key => metric(stats, key));
+                row.tieKey = [row.totalPoints, ...row.tieValues].join('|');
+            });
+            return rows.sort((a, b) => {
+                if (b.totalPoints !== a.totalPoints) return b.totalPoints - a.totalPoints;
+                for (let i = 0; i < order.length; i += 1) {
+                    if (a.tieValues[i] !== b.tieValues[i]) return a.tieValues[i] - b.tieValues[i];
+                }
+                return 0;
+            });
+        }
+
+        // Rank of sortedUsers[index]: tied rows (same tieKey) share the rank of the first of them.
+        function getStandingRank(sortedUsers, index) {
+            const key = (u) => (u.tieKey !== undefined ? u.tieKey : String(u.totalPoints));
+            let i = index;
+            while (i > 0 && key(sortedUsers[i - 1]) === key(sortedUsers[index])) i -= 1;
+            return i + 1;
         }
 
         // Helper function to determine result (win/draw)

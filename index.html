@@ -11,7 +11,7 @@
         var dark = m === 'dark' || (m !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
         if (dark) { document.documentElement.setAttribute('data-theme', 'dark'); }
     } catch (e) { /* the bundle applies the theme once it runs */ }</script>
-    <!-- version marker for copies of the page cached before the bundle existed (they look for this text): src="js/connectivity.js?v=c36cfef1" -->
+    <!-- version marker for copies of the page cached before the bundle existed (they look for this text): src="js/connectivity.js?v=65ca83ad" -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Six Nations Predictor</title>
@@ -36,7 +36,7 @@
     <noscript><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- jsPDF and its table plugin are loaded on demand (see loadPdfLibs in js/export-pdf.js), not on every visit -->
-    <link rel="stylesheet" href="dist/app.min.css?v=c36cfef1">
+    <link rel="stylesheet" href="dist/app.min.css?v=65ca83ad">
 </head>
 <body>
     <!-- Loading Screen -->
@@ -509,6 +509,11 @@
                                 <input type="checkbox" id="edit-fixture-joker">
                                 <label for="edit-fixture-joker" style="margin: 0;">Joker Eligible</label>
                             </div>
+                            <div class="input-group">
+                                <label for="edit-fixture-multiplier">Points multiplier (super match)</label>
+                                <p style="margin: 0 0 0.35rem 0; font-size: 0.82rem; opacity: 0.8;">1 for a normal match; for example 2 doubles everyone's points for it.</p>
+                                <input type="number" id="edit-fixture-multiplier" min="0.25" max="10" step="0.25" value="1">
+                            </div>
                         </div>
                         <div class="fixture-modal-actions">
                             <button class="btn-cancel" onclick="closeEditFixtureModal()">Cancel</button>
@@ -591,6 +596,8 @@
                         </div>
                     </div>
 
+                    <div class="rules-card" id="rulesExtrasContainer"></div>
+
                     <div class="rules-card">
                         <h3>Preview Calculator</h3>
                         <p style="margin: 0 0 0.8rem 0; font-size: 0.9rem; opacity: 0.85;">Test a prediction against an actual result to see the exact points breakdown before publishing.</p>
@@ -607,8 +614,13 @@
                             </div>
                             <div class="input-group rules-checkbox-group rules-preview-toggle">
                                 <input type="checkbox" id="rulesPreviewJoker">
-                                <label for="rulesPreviewJoker" style="margin: 0;">Apply Joker (x2)</label>
+                                <label for="rulesPreviewJoker" id="rulesPreviewJokerLabel" style="margin: 0;">Apply Joker</label>
                                 <p style="margin: 0; font-size: 0.82rem; opacity: 0.8;">Apply joker multiplier to previewed points.</p>
+                            </div>
+                            <div class="input-group rules-checkbox-group rules-preview-toggle" id="rulesPreviewBankerGroup" style="display:none;">
+                                <input type="checkbox" id="rulesPreviewBanker">
+                                <label for="rulesPreviewBanker" style="margin: 0;">Apply Banker</label>
+                                <p style="margin: 0; font-size: 0.82rem; opacity: 0.8;">Preview the points as a Banker match.</p>
                             </div>
                             <div class="input-group">
                                 <label for="rulesPreviewActual1">Actual Home</label>
@@ -678,6 +690,7 @@
                             </div>
                         </div>
                     </div>
+                    <div class="rules-card" id="prizeExtrasContainer"></div>
                 </div>
 
                 <div class="rules-action-row">
@@ -773,10 +786,11 @@
                     <h2 style="font-family: 'Bebas Neue', cursive; font-size: 2rem; color: var(--bright-gold); margin-bottom: 1rem; letter-spacing: 0.1em;">Admin Help</h2>
                     <div class="admin-help-content">
                         <div><strong>Setup Checklist</strong> The tasks to finish before a year is ready: fixtures, all predictions in, predictions locked, scores entered for finished matches, rules and prize fund saved.</div>
-                        <div><strong>Fixtures and Scores</strong> Add/edit fixtures, enter the actual score and tries after each match, and set joker-eligible matches. Rounds are worked out from the dates (a Thursday to Sunday weekend is one round).</div>
+                        <div><strong>Fixtures and Scores</strong> Add/edit fixtures, enter the actual score and tries after each match, set joker-eligible matches, and give a match a points multiplier to make it a super match. Rounds are worked out from the dates (a Thursday to Sunday weekend is one round).</div>
                         <div><strong>Predictions</strong> Review and correct competitor score predictions and tournament tries values, and lock or unlock predictions. To enter a competitor's predictions for them, download the spreadsheet template (.xlsx only, above the competitor list: blank, or pre-filled once a competitor is chosen), fill in the scores, total tries and Joker, then upload it for the chosen competitor (.csv, .xls or .xlsx): you check a preview before anything is saved.</div>
                         <div><strong>Competitors</strong> Add, edit, or remove competitors, update display names, assign teams, and manage admin access.</div>
-                        <div><strong>Prize Fund</strong> Set entry fee and payout allocation for 1st/2nd/3rd and closest tries prize.</div>
+                        <div><strong>Guesser Rules</strong> Set the points for each year. Under <strong>More scoring options</strong> each extra (margin and total points bonuses, narrow miss, minority pick, streak, Joker x3 / per-round limit / penalty, Banker, round multipliers, tie-breakers) has its own switch; switched off, the year scores as before.</div>
+                        <div><strong>Prize Fund</strong> Set entry fee and payout allocation for 1st/2nd/3rd and closest tries prize, and optionally a round winner prize and a Wooden Spoon.</div>
                         <div><strong>Database Recovery</strong> Generate SQL to recreate schema and optionally restore current data.</div>
                         <div><strong>Years</strong> Add a new year or remove one, including all of its fixtures, predictions and rules. <strong>Reset season</strong> (on every year's row) wipes that year back to empty: its fixtures, results, predictions, jokers, tries, rules and prize values. Competitors and the year itself are kept. Use it after a rehearsal, before adding the real fixtures.</div>
                         <div><strong>Usage Report</strong> View the most recent 100 login and database write events.</div>
@@ -856,9 +870,14 @@
             <p id="edit-prediction-lastyear" class="last-year-note hidden"></p>
             <div id="edit-prediction-joker-group" class="input-group" style="display:flex; align-items:center; gap:0.6rem; margin-top: 0.5rem;">
                 <input type="checkbox" id="edit-prediction-joker">
-                <label for="edit-prediction-joker" style="margin:0;">Use Joker (2x points)</label>
+                <label for="edit-prediction-joker" id="edit-prediction-joker-label" style="margin:0;">Use Joker</label>
             </div>
             <p id="edit-prediction-joker-hint" style="font-size: 0.82rem; opacity: 0.8; margin-top: 0.3rem;"></p>
+            <div id="edit-prediction-banker-group" class="input-group" style="display:none; align-items:center; gap:0.6rem; margin-top: 0.5rem;">
+                <input type="checkbox" id="edit-prediction-banker">
+                <label for="edit-prediction-banker" id="edit-prediction-banker-label" style="margin:0;">Use Banker</label>
+            </div>
+            <p id="edit-prediction-banker-hint" style="font-size: 0.82rem; opacity: 0.8; margin-top: 0.3rem; display:none;"></p>
             <p style="font-size: 0.82rem; opacity: 0.8; margin-top: 0.5rem;">Leave both scores blank to clear this prediction.</p>
             <div class="fixture-modal-actions">
                 <button class="btn-cancel" onclick="closeEditPredictionModal()">Cancel</button>
@@ -922,6 +941,6 @@
     </div>
 
     <div class="app-footer"><span id="summaryUpdatedAt" class="app-footer-updated" aria-label="When the scores were last fetched"></span><span id="appVersion" class="app-version" aria-label="App version"></span></div>
-    <script src="dist/app.min.js?v=c36cfef1" onerror="window.__recoverApp && window.__recoverApp(true)"></script>
+    <script src="dist/app.min.js?v=65ca83ad" onerror="window.__recoverApp && window.__recoverApp(true)"></script>
 </body>
 </html>

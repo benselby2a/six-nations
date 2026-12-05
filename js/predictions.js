@@ -28,6 +28,14 @@
         function getRequiredJokerCount() {
             const rules = getEffectiveScoringRules();
             const maxAllowed = Math.max(0, Number(rules.maxJokersPerUser) || 0);
+            const perRound = rules.extras.jokerMaxPerRound;
+            if (perRound > 0) {
+                // A per-round limit can make fewer Jokers playable than the season limit
+                const byRound = {};
+                matches.filter(m => m.jokerEligible).forEach(m => { byRound[m.round] = (byRound[m.round] || 0) + 1; });
+                const playable = Object.values(byRound).reduce((sum, n) => sum + Math.min(n, perRound), 0);
+                return Math.min(maxAllowed, playable);
+            }
             return Math.min(maxAllowed, getEligibleJokerMatchIds().length);
         }
 
@@ -188,6 +196,7 @@
             const jokerGroup = document.getElementById('edit-prediction-joker-group');
             const jokerInput = document.getElementById('edit-prediction-joker');
             const jokerHint = document.getElementById('edit-prediction-joker-hint');
+            const jokerLabel = document.getElementById('edit-prediction-joker-label');
             const lockedNote = document.getElementById('edit-prediction-locked-note');
             const saveBtn = document.getElementById('edit-prediction-save-btn');
 
@@ -216,10 +225,17 @@
             const jokerFixtureSummary = otherSelectedJokers.length > 0
                 ? otherSelectedJokers.map(selectedMatch => `${selectedMatch.team1} vs ${selectedMatch.team2}`).join(', ')
                 : '';
+            const extras = getEffectiveScoringRules().extras;
+            // Per-round Joker limit (as well as the season limit)
+            const roundJokersElsewhere = otherSelectedJokers.filter(m => m.round === match.round).length;
+            const roundLimitReached = extras.jokerMaxPerRound > 0 && !isCurrentJoker && roundJokersElsewhere >= extras.jokerMaxPerRound;
+            if (jokerLabel) {
+                jokerLabel.textContent = `Use Joker (x${extras.jokerMultiplier} points${extras.jokerPenalty > 0 ? `, -${extras.jokerPenalty} if the result is wrong` : ''})`;
+            }
 
             if (jokerInput) {
                 jokerInput.checked = !!isCurrentJoker;
-                jokerInput.disabled = !match.jokerEligible || requiredJokers === 0 || cannotSelectMore;
+                jokerInput.disabled = !match.jokerEligible || requiredJokers === 0 || cannotSelectMore || roundLimitReached;
             }
             if (jokerGroup) {
                 jokerGroup.style.display = match.jokerEligible ? 'flex' : 'none';
@@ -229,6 +245,8 @@
                     jokerHint.textContent = 'This fixture is not joker-eligible.';
                 } else if (requiredJokers === 0) {
                     jokerHint.textContent = 'Jokers are disabled in current rules.';
+                } else if (roundLimitReached) {
+                    jokerHint.textContent = `You can play ${extras.jokerMaxPerRound} Joker${extras.jokerMaxPerRound === 1 ? '' : 's'} per round and Round ${match.round} already has ${roundJokersElsewhere === 1 ? 'one' : roundJokersElsewhere}. Deselect it first if you want to move it here.`;
                 } else if (cannotSelectMore && jokerFixtureSummary) {
                     jokerHint.textContent = `You have already used your ${requiredJokers === 1 ? 'joker' : 'maximum joker selections'} on ${jokerFixtureSummary}. Deselect that first if you want to move it here.`;
                 } else {
@@ -241,8 +259,9 @@
             team1Input.disabled = isReadOnlyLocked;
             team2Input.disabled = isReadOnlyLocked;
             if (jokerInput) {
-                jokerInput.disabled = isReadOnlyLocked || !match.jokerEligible || requiredJokers === 0 || cannotSelectMore;
+                jokerInput.disabled = isReadOnlyLocked || !match.jokerEligible || requiredJokers === 0 || cannotSelectMore || roundLimitReached;
             }
+            renderBankerModalControls(username, match, isReadOnlyLocked);
             if (lockedNote) {
                 lockedNote.classList.toggle('hidden', !isReadOnlyLocked);
             }
@@ -254,6 +273,40 @@
 
             modal.classList.remove('hidden');
             team1Input.focus();
+        }
+
+        // The Banker tick box in the edit-prediction modal (self and admin), shown only when the season uses the Banker
+        function renderBankerModalControls(username, match, isReadOnlyLocked) {
+            const group = document.getElementById('edit-prediction-banker-group');
+            const input = document.getElementById('edit-prediction-banker');
+            const label = document.getElementById('edit-prediction-banker-label');
+            const hint = document.getElementById('edit-prediction-banker-hint');
+            const jokerInput = document.getElementById('edit-prediction-joker');
+            const enabled = isBankerEnabled();
+            if (group) group.style.display = enabled ? 'flex' : 'none';
+            if (hint) hint.style.display = enabled ? '' : 'none';
+            if (jokerInput) jokerInput.onchange = null;
+            if (!enabled || !input) return;
+            const banker = getEffectiveScoringRules().extras.banker;
+            if (label) label.textContent = `Use Banker (x${formatMultiplier(banker.multiplier)} points if the result is right${banker.penalty > 0 ? `, -${banker.penalty} if wrong` : ''})`;
+            const picks = getUserSelectedBankerMatchIds(username);
+            const otherInRound = picks.map(id => matches.find(m => m.id === id)).filter(m => m && m.id !== match.id && m.round === match.round)[0] || null;
+            input.checked = picks.includes(match.id) && !isUserJokerForMatch(username, match.id);
+            const update = () => {
+                const jokerOn = !!(jokerInput && jokerInput.checked);
+                input.disabled = isReadOnlyLocked || jokerOn;
+                if (jokerOn) input.checked = false;
+                if (hint) {
+                    hint.textContent = jokerOn
+                        ? 'The Banker cannot go on your Joker match.'
+                        : otherInRound && !input.checked
+                            ? `One Banker per round: yours for Round ${match.round} is on ${otherInRound.team1} vs ${otherInRound.team2}. Ticking this moves it here.`
+                            : `One Banker per round. Round ${match.round}: ${input.checked ? 'this match' : 'not picked yet'}.`;
+                }
+            };
+            if (jokerInput) jokerInput.onchange = update;
+            input.onchange = update;
+            update();
         }
 
         function closeEditPredictionModal() {
@@ -305,6 +358,7 @@
             }
 
             const requiredJokers = getRequiredJokerCount();
+            const jokerMaxPerRound = getEffectiveScoringRules().extras.jokerMaxPerRound;
             const selectedBefore = getUserSelectedJokerMatchIds(username);
             let selectedAfter = [...selectedBefore];
             const hasCurrent = selectedAfter.includes(matchId);
@@ -317,6 +371,11 @@
                     alert(`You can only select ${requiredJokers} joker${requiredJokers !== 1 ? 's' : ''}. Deselect another joker first.`);
                     return;
                 }
+                const inRound = selectedAfter.filter(id => { const m = matches.find(x => x.id === id); return m && m.round === match.round; }).length;
+                if (jokerMaxPerRound > 0 && inRound >= jokerMaxPerRound) {
+                    alert(`You can only play ${jokerMaxPerRound} Joker${jokerMaxPerRound !== 1 ? 's' : ''} per round. Deselect the other one in Round ${match.round} first.`);
+                    return;
+                }
                 selectedAfter.push(matchId);
             }
             selectedAfter = [...new Set(selectedAfter)]
@@ -326,10 +385,30 @@
             const jokerUpdated = selectedAfter.length !== selectedBefore.length
                 || selectedAfter.some((id, index) => id !== selectedBefore[index]);
 
+            // Banker: one per round, never on the Joker match; ticking it here moves the round's Banker to this match
+            const bankerInput = document.getElementById('edit-prediction-banker');
+            const bankerBefore = getUserSelectedBankerMatchIds(username);
+            let bankerAfter = bankerBefore.slice();
+            if (isBankerEnabled() && match) {
+                const wantsBanker = !!(bankerInput && bankerInput.checked && updatedPrediction && !selectedAfter.includes(matchId));
+                bankerAfter = bankerAfter.filter(id => {
+                    if (id === matchId) return false;
+                    const m = matches.find(x => x.id === id);
+                    return !(wantsBanker && m && m.round === match.round);
+                });
+                if (wantsBanker) bankerAfter.push(matchId);
+                bankerAfter.sort((a, b) => a - b);
+            }
+            const bankerUpdated = bankerAfter.length !== bankerBefore.length || bankerAfter.some((id, i) => id !== bankerBefore[i]);
+
             await Storage.savePredictions(username, users[username].predictions, users[username].totalTries);
             if (jokerUpdated) {
                 setUserSelectedJokerMatchIds(username, selectedAfter);
                 await Storage.saveUserJokerSelections(username, selectedAfter);
+            }
+            if (bankerUpdated) {
+                userBankerSelections[username] = bankerAfter;
+                await Storage.saveUserBankerSelections(username, bankerAfter);
             }
             closeEditPredictionModal();
 
@@ -403,7 +482,7 @@
                     const pointsPill = isMatchCompleted
                         ? `<span class="capture-status captured" title="${pointsBreakdown.summary || 'No points awarded'}">Pts: ${pointsBreakdown.points}</span>`
                         : '';
-                    const jokerSuffix = isJoker ? ` <span class="joker-indicator">JOKER</span>` : '';
+                    const jokerSuffix = (isJoker ? ` <span class="joker-indicator">JOKER</span>` : '') + (isUserBankerForMatch(username, match.id) ? ` <span class="joker-indicator banker-indicator">BANKER</span>` : '');
 
                     html += `
                         <tr class="${isJoker ? 'joker-selected' : ''}" id="admin-match-card-${match.id}">
@@ -584,7 +663,7 @@
                 const pointsPill = isMatchCompleted
                     ? `<span class="capture-status captured" title="${pointsBreakdown.summary || 'No points awarded'}">Pts: ${pointsBreakdown.points}</span><div class="pts-breakdown${pointsBreakdown.summary ? '' : ' none'}">${pointsBreakdown.summary || 'No points awarded'}</div>`
                     : '';
-                const jokerSuffix = isJoker ? ` <span class="joker-indicator">JOKER</span>` : '';
+                const jokerSuffix = (isJoker ? ` <span class="joker-indicator">JOKER</span>` : '') + (isUserBankerForMatch(currentUsername, match.id) ? ` <span class="joker-indicator banker-indicator">BANKER</span>` : '');
 
                 html += `
                     <tr class="${isJoker ? 'joker-selected' : ''}" id="match-card-${match.id}">

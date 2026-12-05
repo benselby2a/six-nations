@@ -93,14 +93,17 @@ function renderFixtureChat() {
         if (pred) {
             const hasResult = match.actualScore1 !== null && match.actualScore2 !== null;
             const joker = isUserJokerForMatch(sel.username, match.id);
-            const breakdown = hasResult ? getMatchPointsBreakdown(pred, match, joker) : null;
+            const banker = isUserBankerForMatch(sel.username, match.id);
+            const ex = getEffectiveScoringRules().extras;
+            const breakdown = hasResult ? getMatchPointsBreakdown(pred, match, joker, sel.username) : null;
             let lines = `<div class="fc-pred-score">${getFlag(match.team1)} ${pred.team1} - ${pred.team2} ${getFlag(match.team2)}</div><dl class="fc-pred-lines">`;
             lines += `<dt>Result</dt><dd>${hasResult ? `${match.actualScore1} - ${match.actualScore2}` : 'Not played yet'}</dd>`;
             if (breakdown) {
                 lines += `<dt>Points</dt><dd>${breakdown.summary ? escapeHtml(breakdown.summary) : 'Wrong result (0)'}</dd>`;
                 lines += `<dt>Total</dt><dd><strong>${breakdown.points} pts</strong></dd>`;
             }
-            if (joker) lines += `<dt>Joker</dt><dd>🃏 Points are doubled</dd>`;
+            if (joker) lines += `<dt>Joker</dt><dd>🃏 Points x${ex.jokerMultiplier}${ex.jokerPenalty > 0 ? `, -${ex.jokerPenalty} if the result is wrong` : ''}</dd>`;
+            if (banker) lines += `<dt>Banker</dt><dd>🏦 Points x${formatMultiplier(ex.banker.multiplier)} if the result is right${ex.banker.penalty > 0 ? `, -${ex.banker.penalty} if wrong` : ''}</dd>`;
             predCard = `<div class="fc-pred-card">${lines}</dl></div>`;
         }
     }
@@ -112,7 +115,10 @@ function renderFixtureChat() {
         const triesIn = match.actualTries1 !== null && match.actualTries2 !== null;
         let lines = `<dt>Result</dt><dd>${played ? `${getFlag(match.team1)} ${match.actualScore1} - ${match.actualScore2} ${getFlag(match.team2)}` : 'Not played yet'}</dd>`;
         lines += `<dt>Total tries</dt><dd>${triesIn ? `<strong>${match.actualTries1 + match.actualTries2}</strong> (${getTeamAbbr(match.team1)} ${match.actualTries1}, ${getTeamAbbr(match.team2)} ${match.actualTries2})` : 'Not entered yet'}</dd>`;
-        lines += `<dt>Joker</dt><dd>${match.jokerEligible ? '🃏 Joker eligible: points are doubled for anyone who plays their Joker here' : 'Not a Joker match'}</dd>`;
+        const ex = getEffectiveScoringRules().extras;
+        lines += `<dt>Joker</dt><dd>${match.jokerEligible ? `🃏 Joker eligible: points x${ex.jokerMultiplier} for anyone who plays their Joker here` : 'Not a Joker match'}</dd>`;
+        const mult = getMatchMultiplier(match) * getRoundMultiplier(getEffectiveScoringRules(), match.round);
+        if (mult !== 1) lines += `<dt>Multiplier</dt><dd>Everyone's points for this match x${formatMultiplier(mult)}${getMatchMultiplier(match) !== 1 ? ' (super match)' : ''}${getRoundMultiplier(getEffectiveScoringRules(), match.round) !== 1 ? ` (Round ${match.round} x${formatMultiplier(getRoundMultiplier(getEffectiveScoringRules(), match.round))})` : ''}</dd>`;
         matchCard = `<div class="fc-pred-card"><dl class="fc-pred-lines">${lines}</dl></div>`;
     }
 

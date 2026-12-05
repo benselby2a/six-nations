@@ -83,7 +83,7 @@
                     const prediction = users[username] && users[username].predictions
                         ? users[username].predictions[match.id]
                         : null;
-                    const matchPoints = calculateMatchPoints(prediction, match, isUserJokerForMatch(username, match.id));
+                    const matchPoints = calculateMatchPoints(prediction, match, isUserJokerForMatch(username, match.id), username);
                     if (matchPoints !== null) basePointsByUser[username] += matchPoints;
                 });
             });
@@ -135,7 +135,8 @@
                                 prediction,
                                 simulatedMatch,
                                 isUserJokerForMatch(username, match.id),
-                                rules
+                                rules,
+                                { username, isBanker: isUserBankerForMatch(username, match.id) }
                             );
                             points += breakdown.points;
                         });
@@ -313,7 +314,7 @@
                     const highlighted = remainingJokerUsers
                         .slice(0, 3)
                         .map(entry => `${entry.nickname} on ${joinNaturalLanguageList(entry.jokerMatches.map(match => `${match.team1} v ${match.team2}`))}`);
-                    return `There is joker ink all over this final edition too, with ${joinNaturalLanguageList(highlighted)} still carrying double-points dynamite.`;
+                    return `There is joker ink all over this final edition too, with ${joinNaturalLanguageList(highlighted)} still carrying x${rules.extras.jokerMultiplier} points dynamite.`;
                 })()
                 : '';
             const swingLine = remainingMatches.length > 0
@@ -527,7 +528,8 @@
                                 prediction,
                                 match,
                                 isUserJokerForMatch(username, match.id),
-                                rules
+                                rules,
+                                { username, isBanker: isUserBankerForMatch(username, match.id) }
                             )
                         };
                     })

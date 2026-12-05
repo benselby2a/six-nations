@@ -11,6 +11,7 @@
         let allMatches = [];  // Fixtures for every year; `matches` holds the selected year only
         let activeScoringRules = null;
         let userJokerSelections = {};
+        let userBankerSelections = {};   // username -> [match ids], one per round (flexible scoring Banker)
         let rulesFormInitialized = false;
         let isGuest = false;
         let editingFixtureId = null;

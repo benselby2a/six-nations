@@ -43,9 +43,8 @@ function pdfvBlend(rgb, to, amount) { return rgb.map((ch, i) => Math.max(0, Math
 
 // The summary rows, in the order and with the ties the PDF uses
 function pdfvSortedUsers() {
-    return getParticipantUsernames()
-        .map(username => ({ username, nickname: toTitleCase(users[username].nickname || username), totalPoints: calculatePoints(username) }))
-        .sort((a, b) => b.totalPoints - a.totalPoints);
+    return sortUsersByStanding(getParticipantUsernames()
+        .map(username => ({ username, nickname: toTitleCase(users[username].nickname || username), totalPoints: calculatePoints(username) })));
 }
 
 function buildPdfStyleViewHtml(matchList, sortedUsers) {
@@ -55,7 +54,8 @@ function buildPdfStyleViewHtml(matchList, sortedUsers) {
     const mm = (v) => px(v * PDFV_MM);
     const pt = (v) => px(v * 1.3333);
 
-    const matchSchemas = matchList.map(match => ({ match, cols: match.jokerEligible ? ['home', 'away', 'pts', 'joker'] : ['home', 'away', 'pts'] }));
+    const bankerOn = isBankerEnabled();   // with the Banker on, every match has the mark column (x = Joker, B = Banker)
+    const matchSchemas = matchList.map(match => ({ match, cols: (match.jokerEligible || bankerOn) ? ['home', 'away', 'pts', 'joker'] : ['home', 'away', 'pts'] }));
     const matchColsCount = matchSchemas.reduce((sum, schema) => sum + schema.cols.length, 0);
     // Sizes follow the PDF's own formulas (A4 landscape, in mm and pt)
     const pageHeight = 210, tableStartY = 15, tableBottomMargin = 3, nonUserRowsReservedHeight = 34;
@@ -148,19 +148,12 @@ function buildPdfStyleViewHtml(matchList, sortedUsers) {
         const sum = match.actualTries1 !== null && match.actualTries2 !== null ? match.actualTries1 + match.actualTries2 : null;
         tryRow += cell({ content: sum !== null ? String(sum) : '', colspan: 2, bold: true, paint: (S) => ({ fill: S.white, text: S.P.green }), borders: `border-left-width:${BOLD};` });
         tryRow += cell({ content: 'Pts', bold: true, paint: (S) => ({ fill: S.white, text: S.P.text }), borders: cols.includes('joker') ? '' : `border-right-width:${BOLD};` });
-        if (cols.includes('joker')) tryRow += cell({ content: 'Jkr', bold: true, paint: (S) => ({ fill: S.white, text: S.P.text }), borders: `border-right-width:${BOLD};` });
+        if (cols.includes('joker')) tryRow += cell({ content: match.jokerEligible ? 'Jkr' : 'Bkr', bold: true, paint: (S) => ({ fill: S.white, text: S.P.text }), borders: `border-right-width:${BOLD};` });
     });
     tryRow += tail('try');
 
     // ---- player rows
-    const rankFor = (idx) => {
-        let rank = idx + 1;
-        if (idx > 0 && sortedUsers[idx - 1].totalPoints === sortedUsers[idx].totalPoints) {
-            rank = 1;
-            for (let i = idx - 1; i >= 0; i--) { if (sortedUsers[i].totalPoints === sortedUsers[idx].totalPoints) continue; rank = i + 2; break; }
-        }
-        return rank;
-    };
+    const rankFor = (idx) => getStandingRank(sortedUsers, idx);
     const userHtml = sortedUsers.map((user, index) => {
         const alt = index % 2 === 1;
         const rank = rankFor(index);
@@ -177,6 +170,7 @@ function buildPdfStyleViewHtml(matchList, sortedUsers) {
         matchSchemas.forEach(({ match, cols }) => {
             const pred = getViewablePrediction(user.username, match.id);
             const isJoker = canSeePredictionsOf(user.username) && isUserJokerForMatch(user.username, match.id);
+            const isBanker = canSeePredictionsOf(user.username) && isUserBankerForMatch(user.username, match.id);
             // a player's prediction cells open the Excel-style detail window (only where their prediction may be seen: never before the lock for others)
             const clickData = canSeePredictionsOf(user.username) ? `data-pred-user="${escapeHtml(user.username)}" data-pred-match="${match.id}"` : '';
             cols.forEach((kind, offset) => {
@@ -192,10 +186,10 @@ function buildPdfStyleViewHtml(matchList, sortedUsers) {
                     };
                     row += cell({ content: pred ? String(kind === 'home' ? pred.team1 : pred.team2) : '—', bold: true, size: scoreFont, paint: tone(paintFn), borders, data: clickData });
                 } else if (kind === 'pts') {
-                    const pts = pred ? calculateMatchPoints(pred, match, isJoker) : null;
+                    const pts = pred ? calculateMatchPoints(pred, match, isJoker, user.username) : null;
                     row += cell({ content: !pred ? '—' : (pts === null ? '' : String(pts)), bold: pts > 3, size: scoreFont, paint: tone((S) => ({ fill: S.P.pointsBg, text: S.pointsText })), borders, data: clickData });
                 } else {
-                    row += cell({ content: pred && isJoker ? 'x' : '', bold: true, paint: tone((S) => ({ fill: S.P.jokerBg, text: S.jokerText })), borders, data: clickData });
+                    row += cell({ content: pred && isJoker ? 'x' : (pred && isBanker ? 'B' : ''), bold: true, paint: tone((S) => ({ fill: S.P.jokerBg, text: S.jokerText })), borders, data: clickData });
                 }
             });
         });
@@ -345,7 +339,7 @@ function pdfvCellWindowData(username, matchId) {
     const played = match.actualScore1 !== null && match.actualScore2 !== null;
     const joker = isUserJokerForMatch(username, matchId);
     const rules = getEffectiveScoringRules();
-    const b = pred ? getMatchPointsBreakdown(pred, match, joker) : null;
+    const b = pred ? getMatchPointsBreakdown(pred, match, joker, username) : null;
     const rows = [];
     const yn = (v) => v ? 'Yes' : 'No';
     if (played && pred && b) {
@@ -356,7 +350,14 @@ function pdfvCellWindowData(username, matchId) {
         rows.push(['Draw bonus', draw ? yn(b.correctResult) : 'n/a', b.drawBonus || 0]);
         const closeNames = [b.team1CloseBonus ? match.team1 : '', b.team2CloseBonus ? match.team2 : ''].filter(Boolean).join(' + ');
         rows.push(['Close score bonus', closeNames || 'No', close]);
-        rows.push(['Joker', joker ? (b.jokerApplied ? 'x2' : 'x2 (nothing to double)') : 'Not played', b.jokerApplied ? b.basePoints : 0]);
+        const extra = b.extraParts || [];
+        const split = b.baseExtraCount || 0;
+        extra.slice(0, split).forEach(r => rows.push(r));
+        const m = b.jokerMultiplier || rules.extras.jokerMultiplier;
+        const jokerText = !joker ? 'Not played' : b.jokerApplied ? `x${m}` : b.jokerPenalty ? 'Played, wrong result' : `x${m} (nothing to multiply)`;
+        rows.push(['Joker', jokerText, b.jokerApplied ? b.basePoints * (m - 1) : 0]);
+        extra.slice(split).forEach(r => rows.push(r));
+        if (b.isBanker && !b.bankerApplied && !b.bankerPenalty) rows.push(['Banker', 'Played, nothing to multiply', 0]);
     }
     return { match, user, pred, played, joker, b, rows };
 }
@@ -385,7 +386,7 @@ function pdfvOpenCellWindow(username, matchId, opener) {
         ['Player', name, ''],
         ['Prediction', predText, '', 'pred'],
         ['Result', resultText, '']
-    ].concat(rows.map(r => [r[0], r[1], String(r[2])]))
+    ].concat(rows.map(r => [r[0], r[1], typeof r[2] === 'number' ? formatMultiplier(r[2]) : String(r[2])]))
         .concat(played && pred ? [['Total points', '', String(total), 'total']] : []);
     const cells = gridRows.map((r, i) => `<tr class="${r[3] ? 'xl-' + r[3] : ''}"><td class="xl-label">${escapeHtml(r[0])}</td><td class="xl-value">${escapeHtml(r[1])}</td><td class="xl-pts">${escapeHtml(r[2])}</td></tr>`).join('');
     const box = document.createElement('div');

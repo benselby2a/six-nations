@@ -24,7 +24,7 @@ const run = async (label, migrations, extra = '') => {
 };
 (async () => {
   // 1. what a fully migrated database should say
-  const good = await run('after all six migrations', ['auth_migration.sql', 'years_migration.sql', 'preregistered_emails_migration.sql', 'registered_logins_migration.sql', 'invitations_migration.sql', 'users_email_migration.sql', 'second_email_migration.sql', 'profile_second_email_migration.sql', 'fixture_chat_migration.sql']);
+  const good = await run('after all six migrations', ['auth_migration.sql', 'years_migration.sql', 'preregistered_emails_migration.sql', 'registered_logins_migration.sql', 'invitations_migration.sql', 'users_email_migration.sql', 'second_email_migration.sql', 'profile_second_email_migration.sql', 'fixture_chat_migration.sql', 'usage_events_trim_migration.sql', 'flexible_scoring_migration.sql']);
   console.log('all ok / info:', good.every(x => x.result === 'ok' || x.check.startsWith('info')));
   // 2. the same database before the latest migration
   const mid = await run('before the four newest migrations', ['auth_migration.sql', 'years_migration.sql']);
