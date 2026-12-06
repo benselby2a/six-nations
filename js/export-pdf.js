@@ -33,17 +33,16 @@
             }
             const allMatches = matches;
 
-            const sortedUsers = getParticipantUsernames()
+            const sortedUsers = sortUsersByStanding(getParticipantUsernames()
                 .map(username => ({
                     username,
                     nickname: toTitleCase(users[username].nickname || username),
                     totalPoints: calculatePoints(username)
-                }))
-                .sort((a, b) => b.totalPoints - a.totalPoints);
+                })));
 
             function getMatchPoints(username, match) {
                 const pred = getViewablePrediction(username, match.id);
-                return calculateMatchPoints(pred, match, canSeePredictionsOf(username) && isUserJokerForMatch(username, match.id));
+                return calculateMatchPoints(pred, match, canSeePredictionsOf(username) && isUserJokerForMatch(username, match.id), username);
             }
 
             const P = PDF_SCHEMES.light.P;   // the colours live in js/pdf-view.js, shared with the on-screen PDF view
@@ -86,7 +85,7 @@
             const fixedLeftCols = 1; // Name only (remove first rank column)
             const matchSchemas = allMatches.map(match => {
                 const cols = ['home', 'away', 'pts'];
-                if (match.jokerEligible) cols.push('joker');
+                if (match.jokerEligible || isBankerEnabled()) cols.push('joker');
                 return { match, cols };
             });
             const matchColsCount = matchSchemas.reduce((sum, schema) => sum + schema.cols.length, 0);
@@ -180,7 +179,7 @@
                         },
                         { content: 'Pts', styles: { fontStyle: 'bold', halign: 'center' } }
                     ];
-                    if (cols.includes('joker')) cells.push({ content: 'Jkr', styles: { fontStyle: 'bold', halign: 'center' } });
+                    if (cols.includes('joker')) cells.push({ content: match.jokerEligible ? 'Jkr' : 'Bkr', styles: { fontStyle: 'bold', halign: 'center' } });
                     return cells;
                 }),
                 { content: '', styles: {} },
@@ -189,10 +188,7 @@
             ];
 
             const userRows = sortedUsers.map((user, index) => {
-                let rank = index + 1;
-                if (index > 0 && sortedUsers[index - 1].totalPoints === user.totalPoints) {
-                    rank = userRowsRankForTie(sortedUsers, index);
-                }
+                const rank = getStandingRank(sortedUsers, index);
 
                 const row = [
                     { content: user.nickname, styles: { halign: 'left', fontStyle: 'bold' } }
@@ -201,6 +197,7 @@
                 matchSchemas.forEach(({ match, cols }) => {
                     const pred = getViewablePrediction(user.username, match.id);
                     const isJoker = canSeePredictionsOf(user.username) && isUserJokerForMatch(user.username, match.id);
+                    const isBanker = canSeePredictionsOf(user.username) && isUserBankerForMatch(user.username, match.id);
                     const pts = getMatchPoints(user.username, match);
 
                     if (!pred) {
@@ -224,7 +221,7 @@
                             row.push({ content: pts === null ? '' : String(pts), styles: { fontStyle: pts > 3 ? 'bold' : 'normal' } });
                             return;
                         }
-                        row.push({ content: isJoker ? 'x' : '', styles: { fontStyle: 'bold' } });
+                        row.push({ content: isJoker ? 'x' : (isBanker ? 'B' : ''), styles: { fontStyle: 'bold' } });
                     });
                 });
 
@@ -235,13 +232,6 @@
                 return row;
             });
 
-            function userRowsRankForTie(sorted, idx) {
-                for (let i = idx - 1; i >= 0; i--) {
-                    if (sorted[i].totalPoints === sorted[idx].totalPoints) continue;
-                    return i + 2;
-                }
-                return 1;
-            }
 
             const tableWidth = pageWidth - marginLR * 2;
             const fixedWidth = 22 + 9 + 9 + 9;

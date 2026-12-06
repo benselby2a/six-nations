@@ -5,27 +5,56 @@ let tourState = null;           // { index, steps, kind }
 let tourDemoActive = false;     // set by dev/tour-demo.js while the tour screenshots are taken; stops reloads from replacing example data
 let tourSuppressOffer = false;
 
-function tourRulesHtml() {
-    const r = getEffectiveScoringRules();
-    const pts = (n) => `${n} point${n === 1 ? '' : 's'}`;
+// The season's rules in plain words, built only from the viewed season's settings (getEffectiveScoringRules):
+// an option that is switched off is not mentioned, and every number is the season's own.
+function rulesTextItems(r) {
+    const pts = (n) => `${formatMultiplier(n)} point${n === 1 ? '' : 's'}`;
+    const e = r.extras;
+    const tierText = (t, what) => t.within === 0 ? `exact ${what}: <strong>+${t.bonus}</strong>` : `${what} within <strong>${t.within}</strong>: <strong>+${t.bonus}</strong>`;
     const items = [];
     items.push(`Pick the right winner (or a draw): <strong>${pts(r.correctResultPoints)}</strong>.`);
     items.push(`Get the exact score: <strong>+${r.perfectScoreBonus}</strong> bonus.`);
     if (r.drawBonus > 0) items.push(`Call a draw correctly: <strong>+${r.drawBonus}</strong> bonus.`);
+    const closeWho = e.closeApplyTo === 'winner' ? "The winning team's score" : e.closeApplyTo === 'loser' ? "The losing team's score" : "Each team's score";
     r.closeTiers.filter(t => t.bonusPoints > 0).forEach(t => {
-        items.push(`Each team's score within <strong>${t.withinPoints}</strong> of the real one: <strong>+${t.bonusPoints}</strong>.`);
+        items.push(`${closeWho} within <strong>${t.withinPoints}</strong> of the real one: <strong>+${t.bonusPoints}</strong>.`);
     });
+    if (e.marginTiers.length) items.push(`Right result and the winning margin close (best tier counts): ${e.marginTiers.map(t => tierText(t, 'margin')).join(', ')}.`);
+    if (e.totalTiers.length) items.push(`Total points of both teams close${e.totalNeedsResult ? ' (with the right result)' : ''}: ${e.totalTiers.map(t => tierText(t, 'total')).join(', ')}.`);
+    if (e.narrowMiss.enabled && e.narrowMiss.points > 0) items.push(`Narrow miss: wrong result, but the game and your prediction were both decided by <strong>${e.narrowMiss.margin}</strong> or less: <strong>+${e.narrowMiss.points}</strong>.`);
+    if (e.minority.enabled && e.minority.points > 0) items.push(`Minority pick: a right result that no more than <strong>${formatMultiplier(e.minority.pct)}%</strong> of players got: <strong>+${e.minority.points}</strong>.`);
+    if (e.streak.enabled && e.streak.points > 0) items.push(`Streak: <strong>+${e.streak.points}</strong> for every <strong>${e.streak.length}</strong> right results in a row.`);
     if (r.maxJokersPerUser > 0) {
-        items.push(`<strong>${r.maxJokersPerUser} Joker${r.maxJokersPerUser === 1 ? '' : 's'}</strong>: choose ${r.maxJokersPerUser === 1 ? 'it' : 'them'} on a Joker eligible match and the points for that match are doubled.`);
+        const perRound = e.jokerMaxPerRound > 0 ? ` (at most ${e.jokerMaxPerRound} a round)` : '';
+        const verb = e.jokerMultiplier === 2 ? 'doubled' : `multiplied by <strong>${e.jokerMultiplier}</strong>`;
+        items.push(`<strong>${r.maxJokersPerUser} Joker${r.maxJokersPerUser === 1 ? '' : 's'}</strong>${perRound}: choose ${r.maxJokersPerUser === 1 ? 'it' : 'them'} on a Joker eligible match and the points for that match are ${verb}${e.jokerPenalty > 0 ? `, but a wrong result costs <strong>${e.jokerPenalty}</strong>` : ''}.`);
     }
+    if (e.banker.enabled) {
+        items.push(`<strong>Banker</strong>: one match a round (not your Joker match): points x<strong>${formatMultiplier(e.banker.multiplier)}</strong> if the result is right${e.banker.penalty > 0 ? `, <strong>-${e.banker.penalty}</strong> if it is wrong` : ''}.`);
+    }
+    const supers = (matches || []).filter(m => getMatchMultiplier(m) !== 1);
+    if (supers.length) items.push(`Super match${supers.length === 1 ? '' : 'es'}: ${supers.map(m => `${escapeHtml(m.team1)} v ${escapeHtml(m.team2)} <strong>x${formatMultiplier(getMatchMultiplier(m))}</strong>`).join(', ')}.`);
+    if (e.roundMultipliers.enabled) {
+        const rounds = Object.keys(e.roundMultipliers.byRound).map(Number).sort((a, b) => a - b);
+        if (rounds.length) items.push(`Round multipliers: ${rounds.map(n => `Round ${n} <strong>x${formatMultiplier(e.roundMultipliers.byRound[n])}</strong>`).join(', ')}.`);
+    }
+    if (e.jokerPenalty > 0 || e.banker.penalty > 0) items.push('A match never scores below 0.');
+    if (e.tieBreakers.length) items.push(`Level on points? Ties are broken by ${e.tieBreakers.map(k => TIE_BREAKER_LABELS[k]).join(', then ')}.`);
     const prizes = [];
     if (r.payoutFirstPct > 0) prizes.push(`1st ${r.payoutFirstPct}%`);
     if (r.payoutSecondPct > 0) prizes.push(`2nd ${r.payoutSecondPct}%`);
     if (r.payoutThirdPct > 0) prizes.push(`3rd ${r.payoutThirdPct}%`);
     if (r.payoutClosestTriesPct > 0) prizes.push(`closest tries ${r.payoutClosestTriesPct}%`);
+    if (e.roundPrizePct > 0) prizes.push(`round winners ${e.roundPrizePct}% (split between the rounds)`);
+    if (e.spoon.value > 0) prizes.push(`Wooden Spoon ${e.spoon.mode === 'pct' ? `${e.spoon.value}%` : formatCurrencyAmount(e.spoon.value)}`);
     if (r.entryFeeAmount > 0 || prizes.length) {
         items.push(`Prizes${r.entryFeeAmount > 0 ? ` (entry ${formatCurrencyAmount(r.entryFeeAmount)})` : ''}: ${prizes.join(', ') || 'to be confirmed'}.`);
     }
+    return items;
+}
+
+function tourRulesHtml() {
+    const items = rulesTextItems(getEffectiveScoringRules());
     return `<ul class="tour-list">${items.map(i => `<li>${i}</li>`).join('')}</ul>`;
 }
 
@@ -47,7 +76,7 @@ function tourBuildSteps(rulesHtml) {
     steps.push({ id: null, title: 'Review the rules', raw: () => `<p>Here is how points are won in ${selectedYear}.</p>${rulesHtml}` });
     steps.push(tourStep('predictions', 'Add your predictions', [
         'Tap <strong>My Predictions</strong> at the top of the screen.',
-        'Tap <strong>Edit</strong> next to a match, enter your scores, tick <strong>Use Joker</strong> on a Joker match, then tap <strong>Save</strong>.'
+        `Tap <strong>Edit</strong> next to a match, enter your scores, tick <strong>Use Joker</strong> on a Joker match${isBankerEnabled() ? ' and <strong>Use Banker</strong> on one match a round' : ''}, then tap <strong>Save</strong>.`
     ], isGuest
         ? '<p>Sign in to enter your own predictions.</p>'
         : '<p>Predictions lock when the tournament starts, so get them in early. Open <strong>Rules</strong> at the top of the screen any time to see how points are won.</p>'));

@@ -59,6 +59,9 @@
                 payoutClosestTriesPct: parseRulesDecimalInput('rulesPayoutClosestTriesPct'),
                 closeTiers: []
             };
+            const extrasRead = readExtrasForm();
+            data.extras = extrasRead.extras;
+            data._extrasErrors = extrasRead.errors;
 
             for (let i = 1; i <= 3; i += 1) {
                 const withinEl = document.getElementById(`rulesTier${i}Within`);
@@ -102,12 +105,16 @@
                 data.payoutThirdPct !== null &&
                 data.payoutClosestTriesPct !== null
             ) {
-                const payoutTotal = data.payoutFirstPct + data.payoutSecondPct + data.payoutThirdPct + data.payoutClosestTriesPct;
+                const extraPct = data.extras
+                    ? (Number(data.extras.roundPrizePct) || 0) + (data.extras.spoon && data.extras.spoon.mode === 'pct' ? Number(data.extras.spoon.value) || 0 : 0)
+                    : 0;
+                const payoutTotal = data.payoutFirstPct + data.payoutSecondPct + data.payoutThirdPct + data.payoutClosestTriesPct + extraPct;
                 const allZero = payoutTotal === 0;
                 if (!allZero && Math.abs(payoutTotal - 100) > 0.001) {
-                    errors.push('Prize payout percentages must total exactly 100 (or all be 0 to disable payouts).');
+                    errors.push(`Prize payout percentages must total exactly 100 (or all be 0 to disable payouts)${extraPct > 0 ? ', counting the round winner and Wooden Spoon %' : ''}.`);
                 }
             }
+            (data._extrasErrors || []).forEach(message => errors.push(message));
 
             data.closeTiers.forEach((tier, index) => {
                 const row = index + 1;
@@ -144,7 +151,8 @@
                         tierOrder: index + 1,
                         withinPoints: tier.withinPoints,
                         bonusPoints: tier.bonusPoints
-                    }))
+                    })),
+                extras: normalizeScoringExtras(raw.extras)
             };
             return { payload, errors };
         }
@@ -176,6 +184,7 @@
             const actual1 = parseRulesIntInput('rulesPreviewActual1');
             const actual2 = parseRulesIntInput('rulesPreviewActual2');
             const joker = !!(document.getElementById('rulesPreviewJoker') && document.getElementById('rulesPreviewJoker').checked);
+            const banker = !joker && !!(document.getElementById('rulesPreviewBanker') && document.getElementById('rulesPreviewBanker').checked);
 
             if ([pred1, pred2, actual1, actual2].some(value => value === null)) {
                 output.textContent = 'Enter whole-number predicted and actual scores to preview points.';
@@ -187,10 +196,11 @@
                 { team1: pred1, team2: pred2 },
                 { team1: 'Home', team2: 'Away', actualScore1: actual1, actualScore2: actual2 },
                 joker,
-                rules
+                rules,
+                { isBanker: banker, runLength: 0, minorityShare: null }
             );
 
-            output.textContent = breakdown.points > 0
+            output.textContent = (breakdown.points > 0 || breakdown.summary)
                 ? `${breakdown.points} pts\n${breakdown.summary}`
                 : '0 pts\nNo points awarded for this combination.';
         }
@@ -198,6 +208,7 @@
         function populateRulesForm(sourceRules) {
             const source = sourceRules || activeScoringRules || {};
             const normalized = normalizeScoringRules(source);
+            renderExtrasForm(normalized.extras);
             const tiersByOrder = {};
             (normalized.closeTiers || []).forEach(tier => {
                 tiersByOrder[tier.tierOrder] = tier;
@@ -254,7 +265,8 @@
                 'rulesPreviewPred2',
                 'rulesPreviewActual1',
                 'rulesPreviewActual2',
-                'rulesPreviewJoker'
+                'rulesPreviewJoker',
+                'rulesPreviewBanker'
             ];
             ids.forEach(id => {
                 const el = document.getElementById(id);
@@ -266,6 +278,7 @@
                     renderRulesPreview();
                 });
             });
+            initializeExtrasFormBindings();
             rulesFormInitialized = true;
         }
 

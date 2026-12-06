@@ -107,6 +107,8 @@ Fixture list:
             document.getElementById('edit-fixture-tries1').value = match.actualTries1 !== null ? match.actualTries1 : '';
             document.getElementById('edit-fixture-tries2').value = match.actualTries2 !== null ? match.actualTries2 : '';
             document.getElementById('edit-fixture-joker').checked = !!match.jokerEligible;
+            const multInput = document.getElementById('edit-fixture-multiplier');
+            if (multInput) multInput.value = getMatchMultiplier(match);
 
             modal.classList.remove('hidden');
         }
@@ -295,6 +297,13 @@ Fixture list:
             const tries1Val = document.getElementById('edit-fixture-tries1').value;
             const tries2Val = document.getElementById('edit-fixture-tries2').value;
             const jokerVal = document.getElementById('edit-fixture-joker').checked;
+            const multInput = document.getElementById('edit-fixture-multiplier');
+            const multRaw = multInput ? String(multInput.value || '').trim() : '';
+            const multVal = multRaw === '' ? 1 : Number(multRaw);
+            if (!Number.isFinite(multVal) || multVal <= 0 || multVal > 10) {
+                alert('The points multiplier must be a number above 0 and up to 10 (1 for a normal match).');
+                return;
+            }
 
             if (!team1Val || !team2Val) {
                 alert('Home and away teams are required.');
@@ -361,6 +370,7 @@ Fixture list:
                 : (match.date || 'TBD');
             match.time = timeVal || match.time || 'TBD';
             match.jokerEligible = jokerVal;
+            match.pointsMultiplier = multVal;
 
             match.actualScore1 = parsedScore1;
             match.actualScore2 = parsedScore2;
@@ -382,6 +392,7 @@ Fixture list:
                 team1: match.team1,
                 team2: match.team2,
                 jokerEligible: match.jokerEligible,
+                pointsMultiplier: match.pointsMultiplier,
                 actualScore1: match.actualScore1,
                 actualScore2: match.actualScore2,
                 actualTries1: match.actualTries1,

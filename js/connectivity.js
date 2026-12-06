@@ -6,7 +6,7 @@
 const READ_CACHE_PREFIX = 'rugbyPredictorReadCache:v1:';
 const CACHED_READS = {
     getSeasons: false, getMatches: false, getAdminUsernames: false,
-    getUsers: true, getSettings: true, getActiveScoringRules: true, getUserJokerSelections: true
+    getUsers: true, getSettings: true, getActiveScoringRules: true, getUserJokerSelections: true, getUserBankerSelections: true
 };
 let staleDataAt = null;   // when the copy being shown was saved, while the app is showing a saved copy
 
