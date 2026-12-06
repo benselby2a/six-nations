@@ -160,7 +160,7 @@ const mock = `
   console.log('1 admin sign-in:', await signIn('ben@example.com'), JSON.stringify((await view()).user));
   await page.evaluate(() => { const find = (t) => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === t && b.offsetParent !== null); find('Admin Functions').click(); find('Competitors').click(); });
   await page.waitForTimeout(Math.min(600, 40));
-  console.log('   cards at the top:', await page.evaluate(() => [...document.querySelectorAll('.competitor-card-new .cc-name')].map(n => n.textContent)), '| old pending list present:', await page.evaluate(() => !!document.querySelector('.pending-invites')));
+  console.log('   cards at the top:', await page.evaluate(() => [...document.querySelectorAll('.competitor-card-new .cc-name')].map(n => n.textContent)), '| the old pending list is gone:', await page.evaluate(() => !document.querySelector('.pending-invites')));
   await page.click('#new-competitor-card > summary'); await page.evaluate(() => { window.__emailFree = true; });
   await page.fill('#new-email-admin', 'Nic.Jones@x.com'); await page.click('#new-competitor-card > .cc-fields > .cc-actions button'); await page.waitForTimeout(Math.min(800, 40));
   const invitedRow = await page.evaluate(() => JSON.stringify(__db.users.find(u => !u.nickname && !u.auth_user_id)));

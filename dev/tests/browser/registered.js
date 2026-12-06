@@ -157,7 +157,7 @@ const mock = `
   await page.click('#unrecognisedEmailClose');
   await page.evaluate(() => { window.__forceRegistered = false; window.__rpcDown = true; });
   await sendTo('sam@x.com');
-  console.log('7 the check fails (network/database) -> message, no pop-up:', await page.evaluate(() => document.getElementById('loginFeedback').textContent), '| pop-up:', await modalOpen());
+  console.log('7 the check fails (network/database) -> message, no pop-up:', await page.evaluate(() => document.getElementById('loginFeedback').textContent), '| no pop-up:', !(await modalOpen()));
   console.log('pageerrors:', errors);
   await browser.close();
 })();

@@ -126,7 +126,8 @@ if (require.main === module) (async () => {
     await page.click('#appView .app-bar > .tabs .tab:has-text("Match Summary")'); await page.waitForTimeout(500);
     await page.evaluate((m) => setSummaryView(m), mode); await page.waitForTimeout(700);
     const m = await measure(page);
-    const was = { 'phone 390px': { compact: [64.2, 71], simple: [70, 83] }, 'narrow window 1024px': { compact: [81.8, 90], simple: [72, 98] }, 'touch screen 1280px': { compact: [81.8, 90], simple: [72, 98] } }[label][mode];
+    const was = { 'phone 390px': { compact: [53.8, 71], simple: [57.2, 83] },   // phone rows were tightened on purpose (under 600px: Default 64.2 -> 53.8, Jumbo 70 -> 57.2); the desktop density levels must not touch them
+       'narrow window 1024px': { compact: [81.8, 90], simple: [72, 98] }, 'touch screen 1280px': { compact: [81.8, 90], simple: [72, 98] } }[label][mode];
     console.log(label + ' ' + mode + ': unchanged (no density class, rows ' + m.rowH + ' was ' + was[0] + ', header ' + m.headH + ' was ' + was[1] + '):', m.density === '' && Math.abs(m.rowH - was[0]) <= 0.6 && Math.abs(m.headH - was[1]) <= 1);
     await context.close();
   }

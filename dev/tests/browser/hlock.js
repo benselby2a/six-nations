@@ -122,7 +122,7 @@ const mock = `
   console.log('a table that fits is locked, so it cannot bounce sideways:', await page.evaluate(() => { const c = document.querySelector('.summary-container'); return c.classList.contains('no-scroll') && getComputedStyle(c).overflowX === 'hidden'; }));
   await page.evaluate(() => { const st = document.createElement('style'); st.id = 'forceWide'; st.textContent = '.summary-table:not(.summary-table-clone) { min-width: 900px !important; }'; document.head.appendChild(st); syncSummaryScrollLock(); });
   await page.waitForTimeout(150);
-  console.log('a wider table still scrolls inside its own box (and the page does not move):', await page.evaluate(() => { const c = document.querySelector('.summary-container'); c.scrollLeft = 0; c.scrollLeft = 30; return !c.classList.contains('no-scroll') && c.scrollLeft > 0 && window.scrollX === 0; }));
+  console.log('a wider table still scrolls inside its own box (and the page does not move):', await page.evaluate(() => { const c = document.querySelector('.summary-container'); c.scrollLeft = 0; c.scrollLeft = c.scrollWidth; /* to the far end: sideways scrolling snaps to whole match columns, so a small offset such as 30px snaps back to 0 */ return !c.classList.contains('no-scroll') && c.scrollLeft > 0 && window.scrollX === 0; }));
   console.log('errors', errors);
   await browser.close();
 })();

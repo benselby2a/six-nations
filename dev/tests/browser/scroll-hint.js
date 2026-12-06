@@ -119,7 +119,7 @@ const mock = `
   console.log('the hint is shown while the table scrolls sideways:', await hint());
   await page.evaluate(() => { document.querySelector('.summary-container').scrollLeft = 200; }); await page.waitForTimeout(300);
   console.log('the app moving the table by itself does not dismiss it:', await hint());
-  await page.evaluate(() => { document.querySelector('.summary-container').dispatchEvent(new WheelEvent('wheel', { deltaX: 80 })); document.querySelector('.summary-container').scrollLeft = 320; }); await page.waitForTimeout(300);
+  await page.evaluate(() => { document.querySelector('.summary-container').dispatchEvent(new WheelEvent('wheel', { deltaX: 80 })); const b = document.querySelector('.summary-container'); b.scrollLeft = 0; }); await page.waitForTimeout(300);   // back to the start: scrolling snaps to whole match columns (here only 0 and the second column), so 200 and 320 both land on the same column and would not move it
   console.log('the user scrolling it removes the hint:', (await hint()) === null);
   console.log('and it is remembered:', await page.evaluate(() => localStorage.getItem('summaryScrollHintDismissed')));
   await page.evaluate(() => showSummary()); await page.waitForTimeout(400);
