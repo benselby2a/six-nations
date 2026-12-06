@@ -68,10 +68,12 @@ const { baseDb, openApp } = require('../flex-mock');
       const samRow = [...document.querySelectorAll('.summary-table tbody tr')].find(tr => /Sam/.test(tr.querySelector('.competitor-col, td:nth-child(2)').textContent));
       const header = document.querySelector('.summary-table th[data-chat-match="3"]');
       return { bankers: document.querySelectorAll('.summary-table .banker-inline').length, inSam: !!(samRow && samRow.querySelector('.banker-inline')), label: (samRow && samRow.querySelector('.banker-inline') || {}).getAttribute ? samRow.querySelector('.banker-inline').getAttribute('aria-label') : null,
-        badge: header && header.querySelector('.match-mult-badge') ? header.querySelector('.match-mult-badge').textContent : null, otherBadges: [...document.querySelectorAll('.match-mult-badge')].filter(b => !b.closest('th[data-chat-match="3"]')).length };
+        badge: header && header.querySelector('.match-mult-badge') ? header.querySelector('.match-mult-badge').textContent : null, otherBadges: [...document.querySelectorAll('.summary-table .match-mult-badge')].filter(b => !b.closest('th[data-chat-match="3"]')).length };
     });
     ok('Compact: Sam\'s Banker shows as a 🏦 icon (labelled Banker) in the cell, no extra column', d, d.bankers === 1 && d.inSam && d.label === 'Banker');
     ok('the x2 super match has a x2 badge in its header (and only that match)', [d.badge, d.otherBadges], d.badge === '×2' && d.otherBadges === 0);
+    const adminList = await page.evaluate(() => { renderAdminMatches(); return [...document.querySelectorAll('#adminMatchesContainer tr')].map(tr => (tr.querySelector('.match-mult-badge') || {}).textContent || ''); });
+    ok('the admin fixtures list shows the x2 badge on that fixture only', adminList, adminList.filter(Boolean).length === 1 && adminList.includes('×2'));
     await page.evaluate(() => openFixtureChat(3, 'sam')); await page.waitForTimeout(300);
     const chat = await page.evaluate(() => document.getElementById('fixtureChatBody').textContent.replace(/\s+/g, ' '));
     ok('the cell pop-up shows the Banker and Super match parts of the score and the Banker line with the season\'s numbers', chat.slice(0, 300),
@@ -110,9 +112,10 @@ const { baseDb, openApp } = require('../flex-mock');
   { const { ctx, page } = await openApp(browser, { errors });
     await page.click('.admin-top-tab'); await page.waitForTimeout(300);
     await page.click('#adminPanel .admin-tabs button:has-text("Guesser Rules")'); await page.waitForTimeout(500);
-    const secs = await page.evaluate(() => [...document.querySelectorAll('#rulesExtrasContainer .extras-section > summary')].map(s => s.textContent.trim()));
-    ok('the rules editor has the Scoring extras, Joker & Banker, Multipliers and Tie-breakers sections', secs, JSON.stringify(secs) === JSON.stringify(['Scoring extras', 'Joker & Banker', 'Multipliers', 'Tie-breakers']));
-    const offs = await page.evaluate(() => [...document.querySelectorAll('#rulesExtrasContainer input[type=checkbox][id$="On"]')].map(c => [c.id, c.checked]));
+    const secs = await page.evaluate(() => ({ title: document.querySelector('#rulesExtrasContainer h3').textContent, heads: [...document.querySelectorAll('#rulesExtrasContainer .extras-heading')].map(h => h.textContent.trim()), joker: !!document.querySelector('#rxJokerSlot #rxJokerMultiplier') && !!document.querySelector('#rxJokerSlot #rxBankerOn'), close: !!document.querySelector('#rxCloseSlot #rxCloseApplyTo'), boxes: document.querySelectorAll('.extras-section').length, year: /20\d\d/.test(document.getElementById('rulesExtrasContainer').textContent) }));
+    ok('Advanced Scoring Options sit in the page: Joker & Banker in Base Scoring, the team choice in Close Score, the rest under plain subheadings, no year in the text', secs,
+      secs.title === 'Advanced Scoring Options' && JSON.stringify(secs.heads) === '["Bonus points","Multipliers","Tie-breakers"]' && secs.joker && secs.close && secs.boxes === 0 && !secs.year);
+    const offs = await page.evaluate(() => [...document.querySelectorAll('#rulesExtrasContainer input[type=checkbox][id$="On"], #rxJokerSlot input[type=checkbox][id$="On"]')].map(c => [c.id, c.checked]));
     ok('every option starts switched off on a season without extras', offs, offs.length >= 9 && offs.every(o => !o[1]));
     await page.check('#rxBankerOn'); await page.fill('#rxBankerMultiplier', '3'); await page.fill('#rxBankerPenalty', '1');
     await page.selectOption('#rxJokerMultiplier', '3');
@@ -128,14 +131,26 @@ const { baseDb, openApp } = require('../flex-mock');
       saved.x && saved.x.banker.enabled === true && saved.x.banker.multiplier === 3 && saved.x.banker.penalty === 1 && saved.x.jokerMultiplier === 3 && JSON.stringify(saved.x.tieBreakers) === '["correct"]'
       && JSON.stringify(saved.x.marginTiers) === '[{"within":0,"bonus":2}]' && saved.x.roundMultipliers.enabled && saved.x.roundMultipliers.byRound['2'] === 1.5 && saved.savedAt && saved.active.enabled);
     await page.click('#adminPanel .admin-tabs button:has-text("Prize Fund")'); await page.waitForTimeout(500);
-    const psecs = await page.evaluate(() => [...document.querySelectorAll('#prizeExtrasContainer .extras-section > summary')].map(s => s.textContent.trim()));
+    const psecs = await page.evaluate(() => [document.querySelector('#prizeExtrasContainer h3').textContent]);
     await page.check('#rxSpoonOn'); await page.selectOption('#rxSpoonMode', 'pct'); await page.fill('#rxSpoonValue', '10'); await page.waitForTimeout(100);
     const blocked = await page.evaluate(() => ({ disabled: document.getElementById('prizeSaveUpdatedBtn').disabled, err: getRulesPayloadFromForm().errors[0] }));
-    ok('Prizes section: a 10% Wooden Spoon on top of 1st place 100% blocks saving (must total 100)', { psecs, blocked }, JSON.stringify(psecs) === '["Prizes"]' && blocked.disabled && /total exactly 100/.test(blocked.err));
+    ok('Prizes section: a 10% Wooden Spoon on top of 1st place 100% blocks saving (must total 100)', { psecs, blocked }, JSON.stringify(psecs) === '["Advanced Prize Options"]' && blocked.disabled && /total exactly 100/.test(blocked.err));
     await page.fill('#rulesPayoutFirstPct', '80'); await page.check('#rxRoundPrizeOn'); await page.fill('#rxRoundPrizePct', '10'); await page.waitForTimeout(100);
     await page.click('#prizeSaveUpdatedBtn'); await page.waitForTimeout(700);
     const p = await page.evaluate(() => ({ x: window.__db.scoring_rules[0].extra_rules, first: window.__db.scoring_rules[0].payout_first_pct, prizeSaved: !!appSettings.prizeSavedAt }));
     ok('80% + 10% round winners + 10% Wooden Spoon saves; the rules saved earlier are kept', p, p.first === 80 && p.x.roundPrizePct === 10 && p.x.spoon.mode === 'pct' && p.x.spoon.value === 10 && p.x.banker.multiplier === 3 && p.prizeSaved);
+    // Load Default Prize Fund: prize values back to the defaults in the form (not saved), scoring settings untouched
+    await page.click('#prizeDefaultBtn'); await page.waitForTimeout(200);
+    const dp = await page.evaluate(() => { const f = getRulesPayloadFromForm().payload; return { first: f.payoutFirstPct, round: f.extras.roundPrizePct, spoon: f.extras.spoon.value, banker: f.extras.banker.multiplier, joker: f.extras.jokerMultiplier, savedFirst: window.__db.scoring_rules[0].payout_first_pct }; });
+    ok('Load Default Prize Fund puts the prize values back to the defaults in the form, keeps the scoring settings, saves nothing', dp,
+      dp.first === 0 && dp.round === 0 && dp.spoon === 0 && dp.banker === 3 && dp.joker === 3 && dp.savedFirst === 80);
+    await page.click('#prizeRevertBtn'); await page.waitForTimeout(500);
+    // Load Default Rules: scoring back to today's defaults (extras off, Joker x2), prize values kept
+    await page.click('#adminPanel .admin-tabs button:has-text("Guesser Rules")'); await page.waitForTimeout(500);
+    await page.click('#rulesDefaultBtn'); await page.waitForTimeout(200);
+    const dr = await page.evaluate(() => { const f = getRulesPayloadFromForm().payload; return { banker: f.extras.banker.enabled, joker: f.extras.jokerMultiplier, margin: f.extras.marginTiers.length, crp: f.correctResultPoints, first: f.payoutFirstPct, round: f.extras.roundPrizePct, savedBanker: window.__db.scoring_rules[0].extra_rules.banker.enabled }; });
+    ok('Load Default Rules sets the scoring back to the defaults (extras off, Joker x2), keeps the prize values, saves nothing', dr,
+      dr.banker === false && dr.joker === 2 && dr.margin === 0 && dr.crp === 3 && dr.first === 80 && dr.round === 10 && dr.savedBanker === true);
     await ctx.close(); }
 
   console.log('pageerrors', errors.length, errors.slice(0, 3));

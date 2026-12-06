@@ -40,36 +40,18 @@
 
         function renderExtrasForm(extras) {
             const e = extras || normalizeScoringExtras(null);
-            const rulesBox = rxEl('rulesExtrasContainer');
-            if (rulesBox) {
-                const rounds = getRoundsForExtrasForm(e.roundMultipliers.byRound);
-                const order = [...e.tieBreakers, ...TIE_BREAKER_KEYS.filter(k => !e.tieBreakers.includes(k))];
-                rulesBox.innerHTML = `
-                    <h3>More scoring options</h3>
-                    <p style="margin: 0 0 0.8rem 0; font-size: 0.9rem; opacity: 0.85;">Optional extras for ${escapeHtml(String(selectedYear))}. Each is off until you switch it on; everything here shows in the score breakdowns and the rules text.</p>
-
-                    <details class="extras-section" open><summary>Scoring extras</summary>
+            const closeSlot = rxEl('rxCloseSlot');
+            if (closeSlot) closeSlot.innerHTML = `
                         <div class="extras-row"><label for="rxCloseApplyTo"><strong>Close-score bonus applies to</strong>
                             <select id="rxCloseApplyTo">
                                 <option value="both" ${e.closeApplyTo === 'both' ? 'selected' : ''}>Both teams</option>
                                 <option value="winner" ${e.closeApplyTo === 'winner' ? 'selected' : ''}>Winning team only</option>
                                 <option value="loser" ${e.closeApplyTo === 'loser' ? 'selected' : ''}>Losing team only</option>
                             </select></label></div>
-                        <p class="extras-help">Which team's score earns the close-score bonus (a draw always counts both).</p>
-                        ${rxSwitch('rxMarginOn', 'Winning margin bonus', e.marginTiers.length > 0, 'Right result and the winning margin within the set points of the real one. "Within 0" is the exact margin; the best tier counts.')}
-                        ${rxTierRows('rxMargin', e.marginTiers, 'margin within')}
-                        ${rxSwitch('rxTotalOn', 'Total points bonus', e.totalTiers.length > 0, 'Both teams\' points added together, within the set points of the real total.')}
-                        ${rxTierRows('rxTotal', e.totalTiers, 'total within')}
-                        <div class="extras-row extras-sub"><label><input type="checkbox" id="rxTotalNeedsResult" ${e.totalNeedsResult ? 'checked' : ''}> Only with the right result</label></div>
-                        ${rxSwitch('rxNarrowOn', 'Narrow miss', e.narrowMiss.enabled, 'Wrong result, but the real game and the prediction were both decided by the set margin or less.')}
-                        <div class="extras-row extras-sub">${rxNumber('rxNarrowMargin', 'margin up to', e.narrowMiss.margin)} ${rxNumber('rxNarrowPoints', 'points', e.narrowMiss.points)}</div>
-                        ${rxSwitch('rxMinorityOn', 'Minority pick bonus', e.minority.enabled, 'Right result that no more than the set share of the players who predicted the match also got.')}
-                        <div class="extras-row extras-sub">${rxNumber('rxMinorityPct', 'share up to %', e.minority.pct, 'min="0" max="100" step="1"')} ${rxNumber('rxMinorityPoints', 'points', e.minority.points)}</div>
-                        ${rxSwitch('rxStreakOn', 'Streak bonus', e.streak.enabled, 'Points on the match that completes a run of right results in a row (and again every run after that).')}
-                        <div class="extras-row extras-sub">${rxNumber('rxStreakLength', 'run of', e.streak.length, 'min="2" step="1"')} ${rxNumber('rxStreakPoints', 'points', e.streak.points)}</div>
-                    </details>
-
-                    <details class="extras-section" open><summary>Joker &amp; Banker</summary>
+                        <p class="extras-help">Which team's score earns the close-score bonus (a draw always counts both).</p>`;
+            const jokerSlot = rxEl('rxJokerSlot');
+            if (jokerSlot) jokerSlot.innerHTML = `
+                        <h4 class="extras-heading">Joker and Banker</h4>
                         <div class="extras-row"><label for="rxJokerMultiplier"><strong>Joker multiplier</strong>
                             <select id="rxJokerMultiplier">
                                 <option value="2" ${e.jokerMultiplier === 2 ? 'selected' : ''}>x2</option>
@@ -81,29 +63,42 @@
                         ${rxSwitch('rxJokerPenaltyOn', 'Joker penalty', e.jokerPenalty > 0, 'Points taken off when a Joker is played on a wrong result (a match never goes below 0).')}
                         <div class="extras-row extras-sub">${rxNumber('rxJokerPenalty', 'minus', e.jokerPenalty > 0 ? e.jokerPenalty : 2)}</div>
                         ${rxSwitch('rxBankerOn', 'Banker', e.banker.enabled, 'Each player may pick one Banker match per round (not their Joker match): points multiplied if the result is right, points off if wrong.')}
-                        <div class="extras-row extras-sub">${rxNumber('rxBankerMultiplier', 'right: x', e.banker.multiplier, 'min="1" step="0.5"')} ${rxNumber('rxBankerPenalty', 'wrong: minus', e.banker.penalty)}</div>
-                    </details>
-
-                    <details class="extras-section" open><summary>Multipliers</summary>
+                        <div class="extras-row extras-sub">${rxNumber('rxBankerMultiplier', 'right: x', e.banker.multiplier, 'min="1" step="0.5"')} ${rxNumber('rxBankerPenalty', 'wrong: minus', e.banker.penalty)}</div>`;
+            const rulesBox = rxEl('rulesExtrasContainer');
+            if (rulesBox) {
+                const rounds = getRoundsForExtrasForm(e.roundMultipliers.byRound);
+                const order = [...e.tieBreakers, ...TIE_BREAKER_KEYS.filter(k => !e.tieBreakers.includes(k))];
+                rulesBox.innerHTML = `
+                    <h3>Advanced Scoring Options</h3>
+                    <p style="margin: 0 0 0.8rem 0; font-size: 0.9rem; opacity: 0.85;">Extra ways to score, each off until you switch it on. Whatever is on shows in the score calculations and the rules.</p>
+                    <h4 class="extras-heading">Bonus points</h4>${rxSwitch('rxMarginOn', 'Winning margin bonus', e.marginTiers.length > 0, 'Right result and the winning margin within the set points of the real one. "Within 0" is the exact margin; the best tier counts.')}
+                        ${rxTierRows('rxMargin', e.marginTiers, 'margin within')}
+                        ${rxSwitch('rxTotalOn', 'Total points bonus', e.totalTiers.length > 0, 'Both teams\' points added together, within the set points of the real total.')}
+                        ${rxTierRows('rxTotal', e.totalTiers, 'total within')}
+                        <div class="extras-row extras-sub"><label><input type="checkbox" id="rxTotalNeedsResult" ${e.totalNeedsResult ? 'checked' : ''}> Only with the right result</label></div>
+                        ${rxSwitch('rxNarrowOn', 'Narrow miss', e.narrowMiss.enabled, 'Wrong result, but the real game and the prediction were both decided by the set margin or less.')}
+                        <div class="extras-row extras-sub">${rxNumber('rxNarrowMargin', 'margin up to', e.narrowMiss.margin)} ${rxNumber('rxNarrowPoints', 'points', e.narrowMiss.points)}</div>
+                        ${rxSwitch('rxMinorityOn', 'Minority pick bonus', e.minority.enabled, 'Right result that no more than the set share of the players who predicted the match also got.')}
+                        <div class="extras-row extras-sub">${rxNumber('rxMinorityPct', 'share up to %', e.minority.pct, 'min="0" max="100" step="1"')} ${rxNumber('rxMinorityPoints', 'points', e.minority.points)}</div>
+                        ${rxSwitch('rxStreakOn', 'Streak bonus', e.streak.enabled, 'Points on the match that completes a run of right results in a row (and again every run after that).')}
+                        <div class="extras-row extras-sub">${rxNumber('rxStreakLength', 'run of', e.streak.length, 'min="2" step="1"')} ${rxNumber('rxStreakPoints', 'points', e.streak.points)}</div>
+                    <h4 class="extras-heading">Multipliers</h4>
                         ${rxSwitch('rxRoundMultOn', 'Round multipliers', e.roundMultipliers.enabled, 'Multiply every match\'s points in a round, for example x1.5 for the last round. Super matches are set per fixture on the Fixtures screen.')}
                         <div class="extras-row extras-sub">${rounds.map(r => rxNumber(`rxRoundMult${r}`, `Round ${r} x`, e.roundMultipliers.byRound[r] !== undefined ? e.roundMultipliers.byRound[r] : 1, 'min="0" step="0.25" data-round-mult="' + r + '"')).join(' ')}</div>
-                    </details>
-
-                    <details class="extras-section" open><summary>Tie-breakers</summary>
+                    <h4 class="extras-heading">Tie-breakers</h4>
                         ${rxSwitch('rxTieOn', 'Break ties on points', e.tieBreakers.length > 0, 'Players level on points are ordered by the ticked tie-breakers, top first. Players level on all of them share a place.')}
                         <ul class="tiebreak-list extras-sub" id="rxTieList">
                             ${order.map(k => `<li data-tie-key="${k}"><label><input type="checkbox" data-tie-check="${k}" ${e.tieBreakers.includes(k) ? 'checked' : ''}> ${EXTRAS_TIEBREAK_TEXT[k]}</label>
                                 <button type="button" class="btn-small" data-tie-move="up" aria-label="Move ${EXTRAS_TIEBREAK_TEXT[k]} up">↑</button>
                                 <button type="button" class="btn-small" data-tie-move="down" aria-label="Move ${EXTRAS_TIEBREAK_TEXT[k]} down">↓</button></li>`).join('')}
-                        </ul>
-                    </details>`;
+                        </ul>`;
             }
             const prizeBox = rxEl('prizeExtrasContainer');
             if (prizeBox) {
                 prizeBox.innerHTML = `
-                    <h3>More prizes</h3>
-                    <p style="margin: 0 0 0.8rem 0; font-size: 0.9rem; opacity: 0.85;">Optional extra prizes for ${escapeHtml(String(selectedYear))}. Percentages here count towards the 100% total above.</p>
-                    <details class="extras-section" open><summary>Prizes</summary>
+                    <h3>Advanced Prize Options</h3>
+                    <p style="margin: 0 0 0.8rem 0; font-size: 0.9rem; opacity: 0.85;">Extra prizes, each off until you switch it on. Percentages here count towards the 100% total above.</p>
+                    
                         ${rxSwitch('rxRoundPrizeOn', 'Round winner prize', e.roundPrizePct > 0, 'A share of the fund split evenly between the rounds; the top scorer of each round wins it (ties share).')}
                         <div class="extras-row extras-sub">${rxNumber('rxRoundPrizePct', 'of fund %', e.roundPrizePct > 0 ? e.roundPrizePct : '', 'min="0" step="0.01"')}</div>
                         ${rxSwitch('rxSpoonOn', 'Wooden Spoon', e.spoon.value > 0, 'A prize for last place (ties share): a fixed amount taken from the fund first, or a percentage of it.')}
@@ -114,7 +109,7 @@
                             </select></label>
                             ${rxNumber('rxSpoonValue', 'value', e.spoon.value > 0 ? e.spoon.value : '', 'min="0" step="0.01"')}
                         </div>
-                    </details>`;
+                    `;
             }
             syncExtrasFormState();
         }
@@ -232,7 +227,7 @@
         }
 
         function initializeExtrasFormBindings() {
-            ['rulesExtrasContainer', 'prizeExtrasContainer'].forEach(id => {
+            ['rulesExtrasContainer', 'prizeExtrasContainer', 'rxCloseSlot', 'rxJokerSlot'].forEach(id => {
                 const box = rxEl(id);
                 if (!box || box.dataset.bound) return;
                 box.dataset.bound = '1';
