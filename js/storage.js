@@ -671,6 +671,17 @@
             
             // Record that the admin saved the Guesser Rules or Prize Fund for the selected year.
             // (A new year's rules are copied forward, so a stored row alone does not mean they were reviewed.)
+            // Untick one "saved" item on the Setup checklist ('rules' or 'prize') for the selected year
+            clearSettingsSaved: async (kind) => {
+                if (kind !== 'rules' && kind !== 'prize') return false;
+                const { error } = await supabaseClient.from('settings').delete().eq('key', `${kind}_saved:${selectedYear}`);
+                if (error) {
+                    console.error(`Error clearing ${kind} saved:`, error);
+                    return false;
+                }
+                return true;
+            },
+
             markSettingsSaved: async (kind) => {
                 if (kind !== 'rules' && kind !== 'prize') return null;
                 const savedAt = new Date().toISOString();
@@ -718,25 +729,6 @@
                     }
                 }
                 trackUsage('reset season', formatUsagePayload({ year }));
-                return true;
-            },
-
-            // Remove the selected year's Guesser Rules and Prize Fund values (the app then falls back to the built-in defaults) and the
-            // "saved" markers, so both items are outstanding again on the Setup checklist for that year
-            resetScoringRules: async () => {
-                const year = selectedYear;
-                const steps = [
-                    ['scoring_close_tiers', () => supabaseClient.from('scoring_close_tiers').delete().eq('year', year)],
-                    ['scoring_rules', () => supabaseClient.from('scoring_rules').delete().eq('year', year)],
-                    ['settings', () => supabaseClient.from('settings').delete().in('key', [`rules_saved:${year}`, `prize_saved:${year}`])]
-                ];
-                for (const [table, run] of steps) {
-                    const { error } = await run();
-                    if (error) {
-                        console.error(`Error resetting ${year} rules in ${table}:`, error);
-                        return false;
-                    }
-                }
                 return true;
             },
 

@@ -318,7 +318,11 @@
             });
 
             try {
-                const savedId = await Storage.saveScoringRulesDraft(payload);
+                // Save only this page's half: the other half is written back as it is saved now
+                const saved = kind === 'rules' || kind === 'prize' ? await Storage.getActiveScoringRules() : null;
+                const toSave = kind === 'rules' ? combineRuleParts(payload, saved, payload.id)
+                    : kind === 'prize' ? combineRuleParts(saved, payload, payload.id) : payload;
+                const savedId = await Storage.saveScoringRulesDraft(toSave);
                 if (!savedId) {
                     setRulesFeedback('Failed to save rules.', 'error');
                     return;
@@ -329,8 +333,9 @@
                     const savedAt = await Storage.markSettingsSaved(kind);
                     if (savedAt) appSettings[`${kind}SavedAt`] = savedAt;
                 }
-                populateRulesForm(activeScoringRules);
-                setRulesFeedback('Rules saved successfully.', 'success');
+                if (kind === 'rules' || kind === 'prize') fillFormPart(kind, activeScoringRules);
+                else populateRulesForm(activeScoringRules);
+                setRulesFeedback(kind === 'prize' ? 'Prize fund saved.' : 'Rules saved successfully.', 'success');
                 renderRulesPreview();
                 renderReadinessChecklist();
             } catch (error) {
@@ -346,46 +351,63 @@
 
         // Reset the Guesser Rules and the Prize Fund for the selected year: removes every saved value (defaults apply again) and puts
         // both items back on the Setup checklist. The two pages share one set of values, so one reset covers both.
-        async function resetRulesAndPrize() {
+        // Reset one half of the season's saved rules to the built-in defaults: 'rules' (scoring) or 'prize' (prize fund).
+        // The other half stays saved as it is, and only this half goes back on the Setup checklist.
+        async function resetRulesPart(part) {
             if (!isCurrentUserAdmin()) return;
+            const isPrize = part === 'prize';
+            const label = isPrize ? 'Prize Fund' : 'Guesser Rules';
             const hasResults = matches.some(m => m.actualScore1 !== null && m.actualScore2 !== null);
-            const message = `Reset the Guesser Rules and Prize Fund for ${selectedYear}?\n\nThis removes every saved rule and prize value for ${selectedYear} (the built-in defaults apply until you save again) and puts "Guesser rules saved" and "Prize fund saved" back on the Setup checklist.`
-                + (hasResults ? `\n\nWARNING: ${selectedYear} already has results entered, so points and prizes will change until the rules are saved again.` : '');
+            const message = `Reset the ${label} for ${selectedYear}?\n\nThis puts the saved ${isPrize ? 'prize fund' : 'scoring rules'} for ${selectedYear} back to the built-in defaults and puts "${isPrize ? 'Prize fund saved' : 'Guesser rules saved'}" back on the Setup checklist. The ${isPrize ? 'scoring rules' : 'prize fund'} ${isPrize ? 'are' : 'is'} not changed.`
+                + (hasResults ? `\n\nWARNING: ${selectedYear} already has results entered, so ${isPrize ? 'prizes' : 'points and prizes'} will change.` : '');
             if (!confirm(message)) return;
-            const buttons = [document.getElementById('rulesResetBtn'), document.getElementById('prizeResetBtn')].filter(Boolean);
-            buttons.forEach(b => { b.disabled = true; });
+            const btn = document.getElementById(isPrize ? 'prizeResetBtn' : 'rulesResetBtn');
+            if (btn) btn.disabled = true;
             try {
-                const ok = await Storage.resetScoringRules();
-                if (!ok) { setRulesFeedback('Could not reset the rules. Nothing was changed.', 'error'); return; }
-                appSettings.rulesSavedAt = null;
-                appSettings.prizeSavedAt = null;
+                const saved = await Storage.getActiveScoringRules();
+                const toSave = isPrize ? combineRuleParts(saved, null, saved && saved.id) : combineRuleParts(null, saved, saved && saved.id);
+                const savedId = await Storage.saveScoringRulesDraft(toSave);
+                const cleared = savedId ? await Storage.clearSettingsSaved(part) : false;
+                if (!savedId || !cleared) { setRulesFeedback(`Could not reset the ${label.toLowerCase()}.`, 'error'); return; }
+                appSettings[`${part}SavedAt`] = null;
                 activeScoringRules = await Storage.getActiveScoringRules();
-                populateRulesForm(activeScoringRules);
-                setRulesFeedback(`Rules and prize fund reset for ${selectedYear}. Review them and save to tick them off the Setup checklist.`, 'success');
+                fillFormPart(part, activeScoringRules);
+                setRulesFeedback(`${label} reset to the defaults for ${selectedYear}. Review and save to tick it off the Setup checklist.`, 'success');
                 renderRulesPreview();
                 renderReadinessChecklist();
-                if (typeof trackUsage === 'function') trackUsage('reset rules', formatUsagePayload ? formatUsagePayload({ year: selectedYear }) : '');
+                if (typeof trackUsage === 'function') trackUsage(isPrize ? 'reset prize' : 'reset rules', formatUsagePayload ? formatUsagePayload({ year: selectedYear }) : '');
             } catch (error) {
                 console.error('Error resetting rules:', error);
-                setRulesFeedback('Error while resetting the rules.', 'error');
+                setRulesFeedback(`Error while resetting the ${label.toLowerCase()}.`, 'error');
             } finally {
-                buttons.forEach(b => { b.disabled = false; });
+                if (btn) btn.disabled = false;
                 updateRulesPublishState();
             }
+        }
+
+        // The rules row holds two halves edited on two pages: scoring (Rules page) and the prize fund (Prize page).
+        // Every button works on its own half only, so this builds one rules object from two sources.
+        const PRIZE_RULE_FIELDS = ['entryFeeAmount', 'payoutFirstPct', 'payoutSecondPct', 'payoutThirdPct', 'payoutClosestTriesPct'];
+        function combineRuleParts(scoringFrom, prizeFrom, id) {
+            const s = normalizeScoringRules(scoringFrom);
+            const p = normalizeScoringRules(prizeFrom);
+            const merged = { ...s, id, extras: { ...s.extras, roundPrizePct: p.extras.roundPrizePct, spoon: p.extras.spoon } };
+            PRIZE_RULE_FIELDS.forEach(k => { merged[k] = p[k]; });
+            return merged;
+        }
+        // Put `part` ('rules' or 'prize') from `source` into the form and keep whatever the form holds for the other half.
+        function fillFormPart(part, source) {
+            const current = getRulesPayloadFromForm().payload;
+            populateRulesForm(part === 'prize'
+                ? combineRuleParts(current, source, current.id)
+                : combineRuleParts(source, current, current.id));
         }
 
         // Fill the form with the built-in defaults (how the game has always been scored) without saving: the admin reviews and clicks Save.
         // 'rules' resets the scoring settings and keeps the prize values in the form; 'prize' resets the prize values and keeps the scoring settings.
         function loadDefaultRulesIntoForm(part) {
             if (!isCurrentUserAdmin()) return;
-            const current = normalizeScoringRules(getRulesPayloadFromForm().payload);
-            const defaults = normalizeScoringRules(null);
-            const PRIZE_FIELDS = ['entryFeeAmount', 'payoutFirstPct', 'payoutSecondPct', 'payoutThirdPct', 'payoutClosestTriesPct'];
-            const keepFrom = part === 'prize' ? current : defaults;      // scoring settings come from here
-            const prizeFrom = part === 'prize' ? defaults : current;     // prize values come from here
-            const merged = { ...keepFrom, id: current.id, extras: { ...keepFrom.extras, roundPrizePct: prizeFrom.extras.roundPrizePct, spoon: prizeFrom.extras.spoon } };
-            PRIZE_FIELDS.forEach(k => { merged[k] = prizeFrom[k]; });
-            populateRulesForm(merged);
+            fillFormPart(part, null);
             setRulesFeedback(part === 'prize'
                 ? 'Form filled with the default prize fund (nothing saved yet). Review it and click Save to use it for this season.'
                 : 'Form filled with the default scoring rules: all extras off, Joker x2 (nothing saved yet). Review them and click Save to use them for this season.', 'info');
@@ -393,11 +415,11 @@
             renderRulesPreview();
         }
 
-        async function revertRulesToSaved() {
+        async function revertRulesToSaved(part = 'rules') {
             if (!isCurrentUserAdmin()) return;
             activeScoringRules = await Storage.getActiveScoringRules();
-            populateRulesForm(activeScoringRules);
-            setRulesFeedback('Form reset to saved rules.', 'info');
+            fillFormPart(part, activeScoringRules);
+            setRulesFeedback(part === 'prize' ? 'Prize fund reset to the saved values.' : 'Scoring rules reset to the saved values.', 'info');
             updateRulesPublishState();
             renderRulesPreview();
         }
