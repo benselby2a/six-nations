@@ -11,7 +11,7 @@
         var dark = m === 'dark' || (m !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
         if (dark) { document.documentElement.setAttribute('data-theme', 'dark'); }
     } catch (e) { /* the bundle applies the theme once it runs */ }</script>
-    <!-- version marker for copies of the page cached before the bundle existed (they look for this text): src="js/connectivity.js?v=65ca83ad" -->
+    <!-- version marker for copies of the page cached before the bundle existed (they look for this text): src="js/connectivity.js?v=e372ecc6" -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Six Nations Predictor</title>
@@ -36,7 +36,7 @@
     <noscript><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- jsPDF and its table plugin are loaded on demand (see loadPdfLibs in js/export-pdf.js), not on every visit -->
-    <link rel="stylesheet" href="dist/app.min.css?v=65ca83ad">
+    <link rel="stylesheet" href="dist/app.min.css?v=e372ecc6">
 </head>
 <body>
     <!-- Loading Screen -->
@@ -560,6 +560,7 @@
                                 <input type="number" id="rulesDrawBonus" min="0">
                             </div>
                         </div>
+                        <div id="rxJokerSlot" class="extras-slot"></div>
                     </div>
 
                     <div class="rules-card">
@@ -594,6 +595,7 @@
                             </div>
                             <p style="margin: 0; font-size: 0.82rem; opacity: 0.8;">Tier 3: additional close-score threshold and bonus.</p>
                         </div>
+                        <div id="rxCloseSlot" class="extras-slot"></div>
                     </div>
 
                     <div class="rules-card" id="rulesExtrasContainer"></div>
@@ -640,6 +642,7 @@
                 <div class="rules-action-row">
                     <button class="btn-small btn-success" id="rulesSaveUpdatedBtn" onclick="saveUpdatedRules('rules')">Save Updated Rules</button>
                     <button class="btn-small btn-cancel" id="rulesRevertBtn" onclick="revertRulesToSaved()">Revert to Saved Rules</button>
+                    <button class="btn-small btn-cancel" id="rulesDefaultBtn" onclick="loadDefaultRulesIntoForm('rules')">Load Default Rules</button>
                     <button class="btn-small btn-danger" id="rulesResetBtn" onclick="resetRulesAndPrize()">Reset Rules and Prize Fund</button>
                 </div>
                 <p class="rules-reset-note">Reset removes every saved rule and prize value for this year and puts both back on the Setup checklist.</p>
@@ -696,6 +699,7 @@
                 <div class="rules-action-row">
                     <button class="btn-small btn-success" id="prizeSaveUpdatedBtn" onclick="saveUpdatedRules('prize')">Save Updated Prize Rules</button>
                     <button class="btn-small btn-cancel" id="prizeRevertBtn" onclick="revertRulesToSaved()">Revert to Saved Prize Rules</button>
+                    <button class="btn-small btn-cancel" id="prizeDefaultBtn" onclick="loadDefaultRulesIntoForm('prize')">Load Default Prize Fund</button>
                     <button class="btn-small btn-danger" id="prizeResetBtn" onclick="resetRulesAndPrize()">Reset Rules and Prize Fund</button>
                 </div>
                 <p class="rules-reset-note">Reset removes every saved rule and prize value for this year and puts both back on the Setup checklist.</p>
@@ -789,7 +793,7 @@
                         <div><strong>Fixtures and Scores</strong> Add/edit fixtures, enter the actual score and tries after each match, set joker-eligible matches, and give a match a points multiplier to make it a super match. Rounds are worked out from the dates (a Thursday to Sunday weekend is one round).</div>
                         <div><strong>Predictions</strong> Review and correct competitor score predictions and tournament tries values, and lock or unlock predictions. To enter a competitor's predictions for them, download the spreadsheet template (.xlsx only, above the competitor list: blank, or pre-filled once a competitor is chosen), fill in the scores, total tries and Joker, then upload it for the chosen competitor (.csv, .xls or .xlsx): you check a preview before anything is saved.</div>
                         <div><strong>Competitors</strong> Add, edit, or remove competitors, update display names, assign teams, and manage admin access.</div>
-                        <div><strong>Guesser Rules</strong> Set the points for each year. Under <strong>More scoring options</strong> each extra (margin and total points bonuses, narrow miss, minority pick, streak, Joker x3 / per-round limit / penalty, Banker, round multipliers, tie-breakers) has its own switch; switched off, the year scores as before.</div>
+                        <div><strong>Guesser Rules</strong> Set the points for each year. Under <strong>Advanced Scoring Options</strong> each extra (margin and total points bonuses, narrow miss, minority pick, streak, Joker x3 / per-round limit / penalty, Banker, round multipliers, tie-breakers) has its own switch; switched off, the year scores as before.</div>
                         <div><strong>Prize Fund</strong> Set entry fee and payout allocation for 1st/2nd/3rd and closest tries prize, and optionally a round winner prize and a Wooden Spoon.</div>
                         <div><strong>Database Recovery</strong> Generate SQL to recreate schema and optionally restore current data.</div>
                         <div><strong>Years</strong> Add a new year or remove one, including all of its fixtures, predictions and rules. <strong>Reset season</strong> (on every year's row) wipes that year back to empty: its fixtures, results, predictions, jokers, tries, rules and prize values. Competitors and the year itself are kept. Use it after a rehearsal, before adding the real fixtures.</div>
@@ -941,6 +945,6 @@
     </div>
 
     <div class="app-footer"><span id="summaryUpdatedAt" class="app-footer-updated" aria-label="When the scores were last fetched"></span><span id="appVersion" class="app-version" aria-label="App version"></span></div>
-    <script src="dist/app.min.js?v=65ca83ad" onerror="window.__recoverApp && window.__recoverApp(true)"></script>
+    <script src="dist/app.min.js?v=e372ecc6" onerror="window.__recoverApp && window.__recoverApp(true)"></script>
 </body>
 </html>

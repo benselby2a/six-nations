@@ -4534,3 +4534,6 @@ body.summary-compact .summary-table th.rank-col::before { content: ''; position:
 .tiebreak-list { list-style: none; padding: 0; margin: 0.35rem 0; }
 .tiebreak-list li { display: flex; align-items: center; gap: 0.4rem; margin: 0.2rem 0; }
 .tiebreak-list button { padding: 0.1rem 0.45rem; min-height: 0; }
+/* Advanced scoring options sit inside the rules cards: plain subheadings, no boxed sections */
+.extras-heading { margin: 1rem 0 0.4rem; font-size: 0.85rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--gold); }
+.extras-slot:not(:empty) { margin-top: 0.8rem; padding-top: 0.6rem; border-top: 1px solid rgb(var(--accent-rgb) / 0.2); }

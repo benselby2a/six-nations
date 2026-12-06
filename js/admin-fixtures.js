@@ -64,7 +64,7 @@ Fixture list:
             container.innerHTML = matches.map(match => `
                 <tr class="fixture-row-readonly" onclick="openEditFixtureModal(${match.id})">
                     <td>${match.round || '-'}</td>
-                    <td>${getFlag(match.team1)} ${getTeamAbbr(match.team1)} vs ${getFlag(match.team2)} ${getTeamAbbr(match.team2)}</td>
+                    <td>${getFlag(match.team1)} ${getTeamAbbr(match.team1)} vs ${getFlag(match.team2)} ${getTeamAbbr(match.team2)}${getMatchMultiplier(match) !== 1 ? ` <span class="match-mult-badge" title="Super match: points x${formatMultiplier(getMatchMultiplier(match))}">×${formatMultiplier(getMatchMultiplier(match))}</span>` : ''}</td>
                     <td>${match.date || 'TBD'}${match.time ? ` ${match.time}` : ''}</td>
                     <td>
                         <span class="capture-status ${hasScoreSaved(match) ? 'captured' : 'pending'}">

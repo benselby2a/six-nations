@@ -374,6 +374,25 @@
             }
         }
 
+        // Fill the form with the built-in defaults (how the game has always been scored) without saving: the admin reviews and clicks Save.
+        // 'rules' resets the scoring settings and keeps the prize values in the form; 'prize' resets the prize values and keeps the scoring settings.
+        function loadDefaultRulesIntoForm(part) {
+            if (!isCurrentUserAdmin()) return;
+            const current = normalizeScoringRules(getRulesPayloadFromForm().payload);
+            const defaults = normalizeScoringRules(null);
+            const PRIZE_FIELDS = ['entryFeeAmount', 'payoutFirstPct', 'payoutSecondPct', 'payoutThirdPct', 'payoutClosestTriesPct'];
+            const keepFrom = part === 'prize' ? current : defaults;      // scoring settings come from here
+            const prizeFrom = part === 'prize' ? defaults : current;     // prize values come from here
+            const merged = { ...keepFrom, id: current.id, extras: { ...keepFrom.extras, roundPrizePct: prizeFrom.extras.roundPrizePct, spoon: prizeFrom.extras.spoon } };
+            PRIZE_FIELDS.forEach(k => { merged[k] = prizeFrom[k]; });
+            populateRulesForm(merged);
+            setRulesFeedback(part === 'prize'
+                ? 'Form filled with the default prize fund (nothing saved yet). Review it and click Save to use it for this season.'
+                : 'Form filled with the default scoring rules: all extras off, Joker x2 (nothing saved yet). Review them and click Save to use them for this season.', 'info');
+            updateRulesPublishState();
+            renderRulesPreview();
+        }
+
         async function revertRulesToSaved() {
             if (!isCurrentUserAdmin()) return;
             activeScoringRules = await Storage.getActiveScoringRules();
