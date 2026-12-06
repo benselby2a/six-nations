@@ -120,26 +120,44 @@ const mock = `
   const before = await items();
   console.log('before: Guesser rules saved and Prize fund saved are ticked:', before['Guesser rules saved'] === true && before['Prize fund saved'] === true, JSON.stringify(before));
   const rows = () => page.evaluate(() => ({ rules: window.__db.scoring_rules.filter(r => r.year === 2026).length, tiers: window.__db.scoring_close_tiers.filter(r => r.year === 2026).length, saved: window.__db.settings.filter(s => /^(rules|prize)_saved:2026$/.test(s.key)).length, other: window.__db.settings.filter(s => s.key === 'predictions_locked:2026').length }));
-  console.log('2026 rows exist before the reset:', JSON.stringify(await rows()));
+  const db = () => page.evaluate(() => { const r = window.__db.scoring_rules.find(x => x.year === 2026) || {}; return { correct: r.correct_result_points, fee: r.entry_fee_amount, first: r.payout_first_pct, rulesSaved: window.__db.settings.some(s => s.key === 'rules_saved:2026'), prizeSaved: window.__db.settings.some(s => s.key === 'prize_saved:2026'), lock: window.__db.settings.some(s => s.key === 'predictions_locked:2026') }; });
+  // give 2026 non-default scoring so the reset is visible
+  await page.evaluate(async () => { window.__db.scoring_rules.find(x => x.year === 2026).correct_result_points = 5; activeScoringRules = await Storage.getActiveScoringRules(); populateRulesForm(activeScoringRules); });
   await page.click('.admin-top-tab'); await page.waitForTimeout(300);
   await page.click('#adminPanel .admin-tabs button:has-text("Guesser Rules")'); await page.waitForTimeout(500);
-  console.log('both pages have the Reset button:', await page.evaluate(() => !!document.getElementById('rulesResetBtn') && !!document.getElementById('prizeResetBtn')));
+  console.log('the pages have their own Reset buttons:', await page.evaluate(() => document.getElementById('rulesResetBtn').textContent.trim() === 'Reset Rules' && document.getElementById('prizeResetBtn').textContent.trim() === 'Reset Prize Fund'));
+  // an unsaved prize edit in the form must survive the rules reset
+  await page.evaluate(() => { document.getElementById('rulesEntryFeeAmount').value = '15'; });
   await page.click('#rulesResetBtn'); await page.waitForTimeout(900);
-  const after = await rows();
-  console.log('the reset removed the 2026 rules, close tiers and saved markers but left the lock setting:', after.rules === 0 && after.tiers === 0 && after.saved === 0 && after.other === 1, JSON.stringify(after));
+  let d = await db();
+  console.log('Reset Rules puts the scoring back to the defaults and keeps the saved prize fund and the lock:', d.correct === 3 && d.fee === 10 && d.first === 100 && d.lock, JSON.stringify(d));
+  console.log('Reset Rules unticks only "Guesser rules saved":', !d.rulesSaved && d.prizeSaved, JSON.stringify(await items()));
   const warn = dialogs[0] || '';
-  console.log('the confirmation names the year and the checklist, and warns when results are already entered:', /2026/.test(warn) && /Setup checklist/.test(warn) && /WARNING/.test(warn), JSON.stringify(warn.slice(0, 80)));
+  console.log('the confirmation names the year, the checklist and the other half, and warns when results are entered:', /2026/.test(warn) && /Setup checklist/.test(warn) && /prize fund is not changed/.test(warn) && /WARNING/.test(warn), JSON.stringify(warn.slice(0, 80)));
+  console.log('the unsaved prize edit in the form is kept:', await page.evaluate(() => document.getElementById('rulesEntryFeeAmount').value), await page.evaluate(() => document.getElementById('rulesCorrectResultPoints').value));
+  // Save on the Rules page saves only the scoring
+  await page.evaluate(() => { document.getElementById('rulesCorrectResultPoints').value = '7'; });
+  await page.evaluate(() => saveUpdatedRules('rules')); await page.waitForTimeout(500);
+  d = await db();
+  console.log('Save Updated Rules saves the scoring only (saved fee stays 10):', d.correct === 7 && d.fee === 10 && d.rulesSaved, JSON.stringify(d));
+  // Revert on the Prize page reverts only the prize values in the form
+  await page.evaluate(() => { document.getElementById('rulesCorrectResultPoints').value = '9'; });
+  await page.evaluate(() => revertRulesToSaved('prize')); await page.waitForTimeout(400);
+  const f = await page.evaluate(() => [document.getElementById('rulesEntryFeeAmount').value, document.getElementById('rulesCorrectResultPoints').value]);
+  console.log('Revert to Saved Prize Rules resets the fee and keeps the unsaved scoring edit:', f[0] === '10' && f[1] === '9', JSON.stringify(f));
+  // Reset Prize Fund
+  await page.evaluate(() => revertRulesToSaved('rules')); await page.waitForTimeout(400);
+  dialogs = [];
+  await page.evaluate(() => resetRulesPart('prize')); await page.waitForTimeout(900);
+  d = await db();
+  console.log('Reset Prize Fund clears the prize values and keeps the scoring:', d.correct === 7 && d.fee === 0 && d.first === 0 && d.rulesSaved && !d.prizeSaved, JSON.stringify(d));
   const items2 = await items();
-  console.log('after: both items are outstanding on the Setup checklist again:', items2['Guesser rules saved'] === false && items2['Prize fund saved'] === false, JSON.stringify(items2));
-  const st = await page.evaluate(() => ({ rulesSavedAt: appSettings.rulesSavedAt, prizeSavedAt: appSettings.prizeSavedAt, entry: activeScoringRules && activeScoringRules.entryFeeAmount }));
-  console.log('the form is back on the defaults (no saved values):', st.rulesSavedAt === null && st.prizeSavedAt === null && st.entry === 0, JSON.stringify(st));
+  console.log('after: only "Prize fund saved" is outstanding:', items2['Guesser rules saved'] === true && items2['Prize fund saved'] === false, JSON.stringify(items2));
   // cancel keeps everything
-  dialogs = []; await page.evaluate(() => { window.confirm = () => false; });
-  await page.evaluate(async () => { await Storage.saveScoringRulesDraft({ ...activeScoringRules }); appSettings.rulesSavedAt = await Storage.markSettingsSaved('rules'); });
-  const kept = await rows();
-  await page.click('#prizeResetBtn').catch(() => {}); await page.waitForTimeout(300);
-  const stillThere = await rows();
-  console.log('cancelling the confirmation changes nothing:', JSON.stringify(kept) === JSON.stringify(stillThere), JSON.stringify(stillThere));
+  await page.evaluate(() => { window.confirm = () => false; });
+  const kept = await db();
+  await page.evaluate(() => resetRulesPart('rules')); await page.waitForTimeout(300);
+  console.log('cancelling the confirmation changes nothing:', JSON.stringify(kept) === JSON.stringify(await db()));
   console.log('pageerrors', errors.length);
   await browser.close();
 })();
