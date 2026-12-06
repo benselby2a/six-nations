@@ -94,7 +94,7 @@ const openCards = (page) => page.evaluate(() => document.querySelectorAll('#year
   console.log('1a clearYearPredictions(2026) ->', (await ui()).feedback);
   await page.evaluate(() => removeYear(2026)); await page.waitForTimeout(Math.min(200, 40));
   console.log('1b removeYear(2026) ->', (await ui()).feedback);
-  console.log('1c storage.clearSeasonPredictions(2026) ->', await page.evaluate(() => Storage.clearSeasonPredictions(2026)), '| storage.removeSeason(2026) ->', await page.evaluate(() => Storage.removeSeason(2026)));
+  { const c = await page.evaluate(() => Storage.clearSeasonPredictions(2026)), r = await page.evaluate(() => Storage.removeSeason(2026)); console.log('1c the storage layer refuses a locked year: clearSeasonPredictions(2026) ->', c, '| removeSeason(2026) ->', r, '| both refused:', c === false && r === false); }
   console.log('1d 2026 data untouched: predictions', (JSON.parse(await db('predictions'))).filter(p=>p.match_id<3).length, 'jokers', (JSON.parse(await db('user_joker_selections'))).filter(j=>j.match_id<3).length, 'tries', (JSON.parse(await db('user_tries'))).filter(t=>t.year===2026).length, 'seasons', await db('seasons'));
   console.log('1e dialogs so far (no prompt expected):', JSON.stringify(dialogs));
 
@@ -109,7 +109,7 @@ const openCards = (page) => page.evaluate(() => document.querySelectorAll('#year
   promptAnswer = '2027';
   await page.evaluate(() => removeYear(2027)); await page.waitForTimeout(Math.min(200, 40));
   console.log('3a removeYear(2027) ->', (await ui()).feedback);
-  console.log('3b storage.removeSeason(2026) ->', await page.evaluate(() => Storage.removeSeason(2026)));
+  { const r = await page.evaluate(() => Storage.removeSeason(2026)); console.log('3b storage.removeSeason(2026) ->', r, '| refused:', r === false); }
   console.log('   still there: seasons', await db('seasons'), '| predictions', (JSON.parse(await db('predictions'))).length, '| matches', (JSON.parse(await db('matches'))).length);
 
   // 4. clear 2027 predictions (wrong confirmation first)

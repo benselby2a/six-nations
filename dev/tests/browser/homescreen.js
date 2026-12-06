@@ -125,21 +125,23 @@ const IPHONE_CHROME = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) Ap
   console.log('1 no Home Screen banner in the page:', await page.evaluate(() => !document.getElementById('installTip') && !document.querySelector('.install-tip')));
   console.log('  iPhone Safari -> the Home Screen tip is offered after the tour:', await homeStep(page));
   page = await open({ userAgent: IPHONE_CHROME });
-  console.log('2 iPhone Chrome (also has a Share button) -> Home Screen tip:', await homeStep(page), '(expect true)');
+  console.log('2 iPhone Chrome (also has a Share button) -> Home Screen tip is offered:', (await homeStep(page)) === true);
   page = await open({ userAgent: IPHONE_SAFARI }, () => { Object.defineProperty(navigator, 'standalone', { value: true }); });
-  console.log('3 already installed (standalone) -> Home Screen tip:', await homeStep(page), '(expect false)');
+  console.log('3 already installed (standalone) -> no Home Screen tip:', (await homeStep(page)) === false);
   page = await open({});
-  console.log('4 desktop browser -> Home Screen tip:', await homeStep(page), '(expect false)');
+  console.log('4 desktop browser -> no Home Screen tip:', (await homeStep(page)) === false);
 
   // ---- full-screen settings
   const cfg = await page.evaluate(async () => ({
     capable: document.querySelector('meta[name="apple-mobile-web-app-capable"]').content,
     status: document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content,
     viewport: document.querySelector('meta[name="viewport"]').content,
-    manifestDisplay: (await (await fetch(document.querySelector('link[rel="manifest"]').getAttribute('href'))).json()).display,
+    manifestHref: document.querySelector('link[rel="manifest"]').getAttribute('href'),
     bodyPadding: getComputedStyle(document.body).padding
   })).catch(e => ({ error: String(e) }));
-  console.log('5 full-screen settings:', JSON.stringify(cfg));
+  // the manifest is read from disk: a page opened from file:// is not allowed to fetch it
+  try { cfg.manifestDisplay = JSON.parse(require('fs').readFileSync(require('path').resolve(__dirname, '../../..', cfg.manifestHref), 'utf8')).display; } catch (e) { cfg.manifestError = String(e); }
+  console.log('5 full-screen settings (Home Screen app runs full screen under a see-through status bar):', JSON.stringify(cfg), cfg.capable === 'yes' && cfg.status === 'black-translucent' && /viewport-fit=cover/.test(cfg.viewport || '') && cfg.manifestDisplay === 'standalone');
 
   // ---- refresh
   const usersFetches = () => page.evaluate(() => __log.filter(l => l.table === 'users' && l.op === 'select').length);

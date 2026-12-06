@@ -125,7 +125,7 @@ const mock = `
     return { scrollLeft: Math.round(w.scrollLeft), scrollW: w.scrollWidth, clientW: w.clientWidth, rows: rows.length, minLeft: Math.min(...left), maxLeft: Math.max(...left), second: Math.round(second), pos: c0.position, names: rows.slice(0, 5).map(tr => tr.cells[0].textContent.replace(/\s+/g, ' ').trim()), scale: document.getElementById('pdfViewSheet').style.getPropertyValue('--pdfv-k') };
   });
   const fit = await pinState();
-  console.log('fitted: the sheet fits, first column cells are sticky:', JSON.stringify(fit), fit.pos === 'sticky' && fit.scrollW <= fit.clientW + 1, fit.rows >= 8);
+  console.log('fitted: the sheet fits, first column cells are sticky (2 header rows, Result, Try Count, the 2 players who predicted):', JSON.stringify(fit), fit.pos === 'sticky' && fit.scrollW <= fit.clientW + 1 && fit.rows >= 6);
   const checkAt = async (label, sl) => {
     await page.evaluate((x) => { const w = document.getElementById('pdfViewWrap'); w.scrollLeft = x < 0 ? w.scrollWidth : x; }, sl); await page.waitForTimeout(250);
     const st = await pinState();

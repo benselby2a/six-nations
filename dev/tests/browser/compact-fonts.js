@@ -147,7 +147,9 @@ const mock = `
     await page.evaluate((oldCss) => { document.querySelectorAll('link[rel=stylesheet][href*="app.min.css"]').forEach(l => l.remove()); const st = document.createElement('style'); st.textContent = oldCss; document.head.appendChild(st); }, oldCss);
     await page.waitForTimeout(150);
     const old = await measure();
-    const same = now.colW === old.colW && now.headH === old.headH && now.rowH === old.rowH && JSON.stringify(now.lines) === JSON.stringify(old.lines) && now.over <= old.over;
+    // rows may grow by at most 1.5px: since the phone rows were tightened, a two-line name sets its row's height, so slightly bigger type adds about 1px there (nothing wraps: the line counts must match exactly)
+    const rowsClose = (a, b) => { const x = a.split(','), y = b.split(','); return x.length === y.length && x.every((v, i) => Math.abs(Number(v) - Number(y[i])) <= 1.5); };
+    const same = now.colW === old.colW && now.headH === old.headH && rowsClose(now.rowH, old.rowH) && JSON.stringify(now.lines) === JSON.stringify(old.lines) && now.over <= old.over;
     const bigger = ['rank', 'predScore', 'pts', 'tries'].every(k => now.sizes[k] > old.sizes[k]) && (width > 480 || now.sizes.nick > old.sizes.nick);   // names only grow on phones: the Name column is a fixed width, and above 480px its long names have no room
     const ok = removed > 0 && same && bigger;
     allOk = allOk && ok;
