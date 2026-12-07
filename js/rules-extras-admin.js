@@ -19,7 +19,7 @@
         }
 
         function rxNumber(id, label, value, attrs = 'min="0" step="1"') {
-            return `<label for="${id}">${label} <input type="number" id="${id}" ${attrs} value="${value === null || value === undefined ? '' : value}"></label>`;
+            return `<label for="${id}">${label} <input type="number" inputmode="decimal" id="${id}" ${attrs} value="${value === null || value === undefined ? '' : value}"></label>`;
         }
 
         function rxTierRows(prefix, tiers, withinLabel) {
