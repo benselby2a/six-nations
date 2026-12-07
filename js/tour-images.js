@@ -2,21 +2,21 @@
 const TOUR_IMAGES = {
  "predictions": {
   "src": "tour-images/predictions.webp",
-  "v": "6d810b7d",
+  "v": "ec267b03",
   "w": 780,
-  "h": 1520,
+  "h": 1558,
   "marks": [
    {
     "n": 1,
-    "x": 2.5,
-    "y": 1.3,
-    "w": 31.1,
-    "h": 4.8
+    "x": 0,
+    "y": 94.2,
+    "w": 33.3,
+    "h": 5.7
    },
    {
     "n": 2,
     "x": 81.2,
-    "y": 73.4,
+    "y": 19.6,
     "w": 13.7,
     "h": 3.1
    }
@@ -24,108 +24,108 @@ const TOUR_IMAGES = {
  },
  "score": {
   "src": "tour-images/score.webp",
-  "v": "7bc4c227",
+  "v": "f51467ba",
   "w": 780,
-  "h": 1256,
+  "h": 1124,
   "marks": [
    {
     "n": 1,
-    "x": 34.4,
-    "y": 1.6,
-    "w": 31.1,
-    "h": 5.9
+    "x": 33.3,
+    "y": 92,
+    "w": 33.3,
+    "h": 7.9
    },
    {
     "n": 2,
     "x": 2.5,
-    "y": 25.4,
+    "y": 19.5,
     "w": 95.1,
-    "h": 72.9
+    "h": 70.4
    },
    {
     "n": 3,
     "x": 87.8,
-    "y": 9.5,
+    "y": 1.7,
     "w": 9.7,
-    "h": 5.4
+    "h": 6
    },
    {
     "n": 4,
     "x": 76.2,
-    "y": 9.5,
+    "y": 1.7,
     "w": 9.7,
-    "h": 5.4
+    "h": 6
    }
   ]
  },
  "view-compact": {
   "src": "tour-images/view-compact.webp",
-  "v": "e330159f",
+  "v": "a7bc9bd3",
   "w": 780,
   "h": 660,
   "marks": []
  },
  "view-classic": {
   "src": "tour-images/view-classic.webp",
-  "v": "df82f583",
+  "v": "199b513e",
   "w": 780,
-  "h": 294,
+  "h": 284,
   "marks": []
  },
  "view-simple": {
   "src": "tour-images/view-simple.webp",
-  "v": "c064be91",
+  "v": "ae494dde",
   "w": 780,
   "h": 660,
   "marks": []
  },
  "admin-scores": {
   "src": "tour-images/admin-scores.webp",
-  "v": "8fe45fdb",
+  "v": "04e333dd",
   "w": 780,
-  "h": 176,
+  "h": 172,
   "marks": [
    {
     "n": 1,
     "x": 27.7,
-    "y": 57.7,
+    "y": 56.3,
     "w": 44.5,
-    "h": 31.4
+    "h": 32.1
    }
   ]
  },
  "admin-menu": {
   "src": "tour-images/admin-menu.webp",
-  "v": "08fc75fc",
+  "v": "8576fb33",
   "w": 780,
-  "h": 940,
+  "h": 984,
   "marks": [
    {
     "n": 1,
-    "x": 66.4,
-    "y": 2.1,
-    "w": 31.1,
-    "h": 7.8
+    "x": 66.7,
+    "y": 90.9,
+    "w": 33.3,
+    "h": 9.1
    },
    {
     "n": 2,
     "x": 11.2,
-    "y": 40.1,
+    "y": 24.3,
     "w": 77.6,
-    "h": 59.9
+    "h": 57.4
    }
   ]
  },
  "admin-fixtures": {
   "src": "tour-images/admin-fixtures.webp",
-  "v": "b253f704",
+  "v": "f432da1f",
   "w": 780,
   "h": 1246,
   "marks": [
    {
     "n": 1,
     "x": 2.5,
-    "y": 1.6,
+    "y": 1.7,
     "w": 95.1,
     "h": 88.6
    },
@@ -140,21 +140,21 @@ const TOUR_IMAGES = {
  },
  "admin-lock": {
   "src": "tour-images/admin-lock.webp",
-  "v": "b6adc482",
+  "v": "d745bdff",
   "w": 780,
   "h": 898,
   "marks": [
    {
     "n": 1,
     "x": 2.5,
-    "y": 2.2,
+    "y": 2.3,
     "w": 95.1,
     "h": 27.3
    },
    {
     "n": 2,
     "x": 2.5,
-    "y": 67.9,
+    "y": 68,
     "w": 95.1,
     "h": 15.4
    }
@@ -162,21 +162,21 @@ const TOUR_IMAGES = {
  },
  "admin-competitors": {
   "src": "tour-images/admin-competitors.webp",
-  "v": "c0e19099",
+  "v": "cf0001cf",
   "w": 780,
   "h": 376,
   "marks": [
    {
     "n": 1,
     "x": 2.5,
-    "y": 5.4,
+    "y": 5.5,
     "w": 95.1,
     "h": 31.9
    },
    {
     "n": 2,
     "x": 2.5,
-    "y": 43.7,
+    "y": 43.8,
     "w": 95.1,
     "h": 50.9
    }
@@ -184,7 +184,7 @@ const TOUR_IMAGES = {
  },
  "admin-rules": {
   "src": "tour-images/admin-rules.webp",
-  "v": "c2ad778d",
+  "v": "cd9ddae6",
   "w": 780,
   "h": 1280,
   "marks": [
@@ -199,7 +199,7 @@ const TOUR_IMAGES = {
  },
  "admin-prize": {
   "src": "tour-images/admin-prize.webp",
-  "v": "d38f05ff",
+  "v": "e59882af",
   "w": 780,
   "h": 1280,
   "marks": [
@@ -214,14 +214,14 @@ const TOUR_IMAGES = {
  },
  "admin-years": {
   "src": "tour-images/admin-years.webp",
-  "v": "00bf5462",
+  "v": "6541a776",
   "w": 780,
   "h": 906,
   "marks": [
    {
     "n": 1,
     "x": 2.5,
-    "y": 2.2,
+    "y": 2.3,
     "w": 95.1,
     "h": 51.7
    },
