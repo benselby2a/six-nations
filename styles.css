@@ -4561,6 +4561,9 @@ body.summary-compact .summary-table th.rank-col::before { content: ''; position:
     #appView .bottom-tabs .bottom-tab.active { opacity: 1; color: var(--text); box-shadow: inset 0 3px 0 var(--tab-underline, var(--gold)); }
     #appView .bottom-tabs .bottom-tab.active .bottom-tab-icon { filter: none; }
     #appView .bottom-tabs .bottom-tab[data-top="admin"].active { box-shadow: inset 0 3px 0 #ff5560; }
+    /* Light theme: the bar is the green band, so its labels are white (the selected one full white, the others softer), like the header above it */
+    :root:not([data-theme="dark"]) #appView .bottom-tabs .bottom-tab { color: rgba(255, 255, 255, 0.78); opacity: 1; }
+    :root:not([data-theme="dark"]) #appView .bottom-tabs .bottom-tab.active { color: #fff; }
     /* the bar replaces the top tabs on phones */
     #appView .app-bar > .tabs { display: none; }
     body:has(#appView:not(.hidden)) { padding-bottom: var(--bottom-tabs-h); }
