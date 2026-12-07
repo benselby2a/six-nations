@@ -71,17 +71,21 @@ function tourStep(id, title, items, extra) {
     return { id, title, items, extra: extra || '' };
 }
 
+// On a phone the main tabs are the bar at the bottom of the screen; on a wider screen they are along the top
+function tourOnPhone() { return !!(window.matchMedia && window.matchMedia('(max-width: 600px)').matches); }
+function tourTabsPlace() { return tourOnPhone() ? 'at the bottom of the screen' : 'at the top of the screen'; }
+
 function tourBuildSteps(rulesHtml) {
     const steps = [];
     steps.push({ id: null, title: 'Review the rules', raw: () => `<p>Here is how points are won in ${selectedYear}.</p>${rulesHtml}` });
     steps.push(tourStep('predictions', 'Add your predictions', [
-        'Tap <strong>My Predictions</strong> at the top of the screen.',
+        `Tap <strong>My Predictions</strong> ${tourTabsPlace()}.`,
         `Tap <strong>Edit</strong> next to a match, enter your scores, tick <strong>Use Joker</strong> on a Joker match${isBankerEnabled() ? ' and <strong>Use Banker</strong> on one match a round' : ''}, then tap <strong>Save</strong>.`
     ], isGuest
         ? '<p>Sign in to enter your own predictions.</p>'
-        : '<p>Predictions lock when the tournament starts, so get them in early. Open <strong>Rules</strong> at the top of the screen any time to see how points are won.</p>'));
+        : '<p>Predictions lock when the tournament starts, so get them in early. Tap your initial at the top right and choose <strong>Take a tour</strong> any time to see how points are won again.</p>'));
     steps.push(tourStep('score', 'See the leaderboard', [
-        'Tap <strong>Match Summary</strong>, the screen you land on after signing in.',
+        `Tap <strong>Match Summary</strong>${tourOnPhone() ? ' at the bottom' : ''}, the screen you land on after signing in.`,
         'Ranks and totals are on the left, with each prediction and its points. Tap a prediction to see how it was scored.',
         'The <strong>download icon</strong> saves the table as a PDF.',
         '<strong>Show match details</strong> adds the date and tries to the headings.'

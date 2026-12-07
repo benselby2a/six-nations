@@ -13,6 +13,7 @@
   await page.evaluate(() => {
     window.__find = (spec) => {
       if (typeof spec === 'string') return document.querySelector(spec);
+      if (spec.data) return document.querySelector(`.bottom-tab[data-top="${spec.data}"]`);
       if (spec.text) return [...document.querySelectorAll(spec.sel)].find(e => e.offsetParent && e.textContent.trim().startsWith(spec.text)) || null;
       if (spec.visible) {
         const container = document.querySelector('.summary-container');
@@ -27,7 +28,7 @@
   });
 
   const manifest = {};
-  const shot = async (id, { before, scrollTo, clip, marks, maxH }) => {
+  const shot = async (id, { before, scrollTo, clip, marks, maxH, bar }) => {
     if (before) await before();
     await page.evaluate((sel) => { window.scrollTo(0, 0); if (sel) { const el = window.__find(sel); if (el) el.scrollIntoView({ block: 'start' }); } }, scrollTo || null);
     await page.mouse.move(2, 2);   // no hover tooltips in the pictures
@@ -39,8 +40,14 @@
     let x1 = Math.min(390, Math.max(...clipRects.map(r => r.x + r.w)) + pad), y1 = Math.min(1500, Math.max(...clipRects.map(r => r.y + r.h)) + pad);
     if (maxH && y1 - y0 > maxH) y1 = y0 + maxH;
     const c = { x: Math.round(x0), y: Math.round(y0), width: Math.round(x1 - x0), height: Math.round(y1 - y0) };
+    // Phone tab shots: the main tabs are the bar at the bottom of the screen, so dock it under the clipped area for the picture
+    if (bar) {
+      const barH = await page.evaluate((top) => { const b = document.getElementById('bottomTabs'); b.style.cssText = `display:flex !important; position:absolute !important; left:0; right:0; bottom:auto !important; top:${top}px; z-index:5000`; return Math.round(b.getBoundingClientRect().height); }, c.y + c.height);
+      c.height += barH;
+    }
     const markRects = await page.evaluate((specs) => window.__rects(specs), marks);
     const buf = await page.screenshot({ clip: c, type: 'jpeg', quality: 82 });
+    if (bar) await page.evaluate(() => { document.getElementById('bottomTabs').style.cssText = ''; });
     fs.mkdirSync(REPO + '/tour-images', { recursive: true });
     fs.writeFileSync(`${REPO}/tour-images/${id}.jpg`, buf);
     const pct = (v, total) => Math.round(v / total * 1000) / 10;
@@ -55,13 +62,13 @@
     };
     console.log(id, c.width + 'x' + c.height, 'marks:', manifest[id].marks.length, Math.round(buf.length / 1024) + 'KB');
   };
-  const clickTab = async (text) => { await page.evaluate((t) => { const b = [...document.querySelectorAll('.tabs .tab')].find(e => e.offsetParent && e.textContent.trim() === t); if (b) b.click(); }, text); await page.waitForTimeout(500); };
+  const clickTab = async (text) => { await page.evaluate((t) => { const b = [...document.querySelectorAll('#appView .app-bar > .tabs .tab')].find(e => e.textContent.trim() === t); if (b) b.click(); }, text); await page.waitForTimeout(500); };
   const clickAdmin = async (text) => { await page.evaluate((t) => { 0; const b = [...document.querySelectorAll('.admin-tabs .tab')].find(e => e.textContent.trim() === t); if (b) b.click(); }, text); await page.waitForTimeout(600); };
   const tab = (t) => ({ sel: '.tabs .tab', text: t });
 
   // ---- the app tour ----
-  await shot('predictions', { before: () => clickTab('My Predictions'), clip: [tab('My Predictions'), '#matchesContainer .prediction-table-container'], marks: [tab('My Predictions'), '#matchesContainer .prediction-table-container button.btn-success'], maxH: 760 });
-  await shot('score', { before: () => clickTab('Match Summary'), clip: [tab('Match Summary'), '.summary-toolbar', '.summary-container'], marks: [tab('Match Summary'), '.summary-container', '#exportPdfBtn', '#headerDetailBtn'], maxH: 760 });
+  await shot('predictions', { before: () => clickTab('My Predictions'), bar: true, clip: ['#matchesContainer .prediction-table-container'], marks: [{ data: 'predictions' }, '#matchesContainer .prediction-table-container button.btn-success'], maxH: 760 });
+  await shot('score', { before: () => clickTab('Match Summary'), bar: true, clip: ['.summary-toolbar', '.summary-container'], marks: [{ data: 'summary' }, '.summary-container', '#exportPdfBtn', '#headerDetailBtn'], maxH: 760 });
   // the views the tour lets people choose between
   await shot('view-compact', { before: () => page.evaluate(() => setSummaryView('compact')), clip: ['.summary-container'], marks: [], maxH: 330 });
   await shot('view-classic', { before: () => page.evaluate(() => setSummaryView('classic')), clip: ['#pdfViewWrap'], marks: [], maxH: 330 });
@@ -72,7 +79,7 @@
 
   // ---- the admin tour ----
   await clickTab('Admin Functions');
-  await shot('admin-menu', { before: () => page.evaluate(() => 0), clip: [tab('Admin Functions'), '.admin-tabs', '#adminPanel'], marks: [tab('Admin Functions'), '.admin-tabs'], maxH: 470 });
+  await shot('admin-menu', { before: () => page.evaluate(() => 0), bar: true, clip: ['.admin-tabs', '#adminPanel'], marks: [{ data: 'admin' }, '.admin-tabs'], maxH: 470 });
   await shot('admin-fixtures', { before: () => clickAdmin('Fixtures and Scores'), scrollTo: '#resultsTab', clip: ['#resultsTab .results-table-container', { sel: '#resultsTab button', text: '+ Add New Fixture' }, { sel: '#resultsTab button', text: 'Bulk Import' }], marks: ['#resultsTab .results-table-container', { sel: '#resultsTab button', text: 'Bulk Import' }], maxH: 640 });
   await shot('admin-lock', { before: () => clickAdmin('Predictions'), scrollTo: '#scoreCorrectionsTab', clip: ['#scoreCorrectionsTab .lock-toggle', '.admin-score-corrections-toolbar', '#adminUserMatchesContainer'], marks: ['#scoreCorrectionsTab .lock-toggle', '.admin-score-corrections-toolbar'], maxH: 560 });
   await shot('admin-competitors', { before: () => clickAdmin('Competitors'), scrollTo: '#competitorsTab', clip: ['#new-competitor-card', '.competitor-card:not(.competitor-card-new)'], marks: ['#new-competitor-card', '.competitor-card:not(.competitor-card-new)'], maxH: 520 });
