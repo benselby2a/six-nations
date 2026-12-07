@@ -4581,3 +4581,9 @@ body.summary-compact .summary-table th.rank-col::before { content: ''; position:
         body { padding-top: calc(env(safe-area-inset-top, 0px) + 6px); }
     }
 }
+
+/* Phones, Default view: a slimmer Predicted Tries column (the heading wraps onto two lines, the numbers are short) */
+@media (max-width: 600px) {
+    body.summary-compact:not(.summary-simple) .summary-table thead th.tries-col { width: 3.6rem; min-width: 0; white-space: normal; padding-left: 0.25rem; padding-right: 0.25rem; letter-spacing: 0.02em; line-height: 1.15; }
+    body.summary-compact:not(.summary-simple) .summary-table td.tries-col { width: 3.6rem; min-width: 0; padding-left: 0.25rem; padding-right: 0.25rem; }
+}
