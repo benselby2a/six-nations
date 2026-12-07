@@ -30,3 +30,4 @@ unsaved-changes.js
 whats-new.js
 connectivity.js
 app-shell.js
+pull-refresh.js

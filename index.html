@@ -11,7 +11,7 @@
         var dark = m === 'dark' || (m !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
         if (dark) { document.documentElement.setAttribute('data-theme', 'dark'); }
     } catch (e) { /* the bundle applies the theme once it runs */ }</script>
-    <!-- version marker for copies of the page cached before the bundle existed (they look for this text): src="js/connectivity.js?v=ab90d0bf" -->
+    <!-- version marker for copies of the page cached before the bundle existed (they look for this text): src="js/connectivity.js?v=b99a55f6" -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Six Nations Predictor</title>
@@ -27,6 +27,17 @@
     <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=5">
     <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=5">
     <meta name="apple-mobile-web-app-title" content="Six Nations">
+    <!-- launch screens for the home-screen app (made by dev/make-splash.sh) -->
+    <link rel="apple-touch-startup-image" href="icons/splash-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="icons/splash-828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="icons/splash-1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="icons/splash-1242x2688.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="icons/splash-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="icons/splash-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="icons/splash-1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="icons/splash-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="icons/splash-1206x2622.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+    <link rel="apple-touch-startup-image" href="icons/splash-1320x2868.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
     <link rel="manifest" href="manifest.json">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -36,7 +47,7 @@
     <noscript><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- jsPDF and its table plugin are loaded on demand (see loadPdfLibs in js/export-pdf.js), not on every visit -->
-    <link rel="stylesheet" href="dist/app.min.css?v=ab90d0bf">
+    <link rel="stylesheet" href="dist/app.min.css?v=b99a55f6">
 </head>
 <body>
     <!-- Loading Screen -->
@@ -308,7 +319,7 @@
                 <div class="tries-section" id="triesSection">
                     <h3>Tournament Stats</h3>
                     <p style="margin-bottom: 0.75rem; font-size: 0.95rem; opacity: 0.8;">Predict the total tries scored across all matches. It saves by itself as you type.</p>
-                    <input type="number" class="tries-input" id="totalTries" min="0" placeholder="000">
+                    <input type="number" inputmode="numeric" class="tries-input" id="totalTries" min="0" placeholder="000">
                     <span id="triesSaveStatus" class="tries-save-status" role="status" aria-live="polite"></span>
                 </div>
             </div>
@@ -357,7 +368,7 @@
                 <div class="tries-section hidden" id="adminTriesSection">
                     <h3>Tournament Stats</h3>
                     <p style="margin-bottom: 0.75rem; font-size: 0.95rem; opacity: 0.8;">Edit the selected competitor's total tries prediction. It saves by itself as you type.</p>
-                    <input type="number" class="tries-input" id="adminTotalTries" min="0" placeholder="000">
+                    <input type="number" inputmode="numeric" class="tries-input" id="adminTotalTries" min="0" placeholder="000">
                     <span id="adminTriesSaveStatus" class="tries-save-status" role="status" aria-live="polite"></span>
                 </div>
             </div>
@@ -487,11 +498,11 @@
                             </div>
                             <div class="input-group">
                                 <label for="edit-fixture-score1">Home actual score</label>
-                                <input type="number" id="edit-fixture-score1" min="0" placeholder="-">
+                                <input type="number" inputmode="numeric" id="edit-fixture-score1" min="0" placeholder="-">
                             </div>
                             <div class="input-group">
                                 <label for="edit-fixture-tries1">Home actual tries</label>
-                                <input type="number" id="edit-fixture-tries1" min="0" placeholder="-">
+                                <input type="number" inputmode="numeric" id="edit-fixture-tries1" min="0" placeholder="-">
                             </div>
                             <div class="input-group">
                                 <label for="edit-fixture-team2">Away Team</label>
@@ -499,11 +510,11 @@
                             </div>
                             <div class="input-group">
                                 <label for="edit-fixture-score2">Away actual score</label>
-                                <input type="number" id="edit-fixture-score2" min="0" placeholder="-">
+                                <input type="number" inputmode="numeric" id="edit-fixture-score2" min="0" placeholder="-">
                             </div>
                             <div class="input-group">
                                 <label for="edit-fixture-tries2">Away actual tries</label>
-                                <input type="number" id="edit-fixture-tries2" min="0" placeholder="-">
+                                <input type="number" inputmode="numeric" id="edit-fixture-tries2" min="0" placeholder="-">
                             </div>
                             <div class="input-group" style="display: flex; align-items: center; gap: 0.6rem;">
                                 <input type="checkbox" id="edit-fixture-joker">
@@ -512,7 +523,7 @@
                             <div class="input-group">
                                 <label for="edit-fixture-multiplier">Points multiplier (super match)</label>
                                 <p style="margin: 0 0 0.35rem 0; font-size: 0.82rem; opacity: 0.8;">1 for a normal match; for example 2 doubles everyone's points for it.</p>
-                                <input type="number" id="edit-fixture-multiplier" min="0.25" max="10" step="0.25" value="1">
+                                <input type="number" inputmode="decimal" id="edit-fixture-multiplier" min="0.25" max="10" step="0.25" value="1">
                             </div>
                         </div>
                         <div class="fixture-modal-actions">
@@ -542,22 +553,22 @@
                             <div class="input-group">
                                 <label for="rulesMaxJokersPerUser">Jokers Per User</label>
                                 <p style="margin: 0 0 0.35rem 0; font-size: 0.82rem; opacity: 0.8;">Maximum joker selections each user can make.</p>
-                                <input type="number" id="rulesMaxJokersPerUser" min="0">
+                                <input type="number" inputmode="numeric" id="rulesMaxJokersPerUser" min="0">
                             </div>
                             <div class="input-group">
                                 <label for="rulesCorrectResultPoints">Correct Result Points</label>
                                 <p style="margin: 0 0 0.35rem 0; font-size: 0.82rem; opacity: 0.8;">Base points for predicting win/loss/draw correctly.</p>
-                                <input type="number" id="rulesCorrectResultPoints" min="0">
+                                <input type="number" inputmode="numeric" id="rulesCorrectResultPoints" min="0">
                             </div>
                             <div class="input-group">
                                 <label for="rulesPerfectScoreBonus">Perfect Score Bonus</label>
                                 <p style="margin: 0 0 0.35rem 0; font-size: 0.82rem; opacity: 0.8;">Extra points for exact home and away scores.</p>
-                                <input type="number" id="rulesPerfectScoreBonus" min="0">
+                                <input type="number" inputmode="numeric" id="rulesPerfectScoreBonus" min="0">
                             </div>
                             <div class="input-group">
                                 <label for="rulesDrawBonus">Draw Bonus</label>
                                 <p style="margin: 0 0 0.35rem 0; font-size: 0.82rem; opacity: 0.8;">Extra points when the actual result is a draw and the draw was predicted.</p>
-                                <input type="number" id="rulesDrawBonus" min="0">
+                                <input type="number" inputmode="numeric" id="rulesDrawBonus" min="0">
                             </div>
                         </div>
                         <div id="rxJokerSlot" class="extras-slot"></div>
@@ -578,20 +589,20 @@
                             </div>
                             <div class="rules-tier-row">
                                 <div class="rules-tier-label">Tier 1</div>
-                                <input type="number" id="rulesTier1Within" min="0" placeholder="Within X points">
-                                <input type="number" id="rulesTier1Bonus" min="0" placeholder="Bonus Y points">
+                                <input type="number" inputmode="numeric" id="rulesTier1Within" min="0" placeholder="Within X points">
+                                <input type="number" inputmode="numeric" id="rulesTier1Bonus" min="0" placeholder="Bonus Y points">
                             </div>
                             <p style="margin: 0 0 0.5rem 0; font-size: 0.82rem; opacity: 0.8;">Tier 1: award bonus points when score difference is within the entered threshold.</p>
                             <div class="rules-tier-row">
                                 <div class="rules-tier-label">Tier 2</div>
-                                <input type="number" id="rulesTier2Within" min="0" placeholder="Within X points">
-                                <input type="number" id="rulesTier2Bonus" min="0" placeholder="Bonus Y points">
+                                <input type="number" inputmode="numeric" id="rulesTier2Within" min="0" placeholder="Within X points">
+                                <input type="number" inputmode="numeric" id="rulesTier2Bonus" min="0" placeholder="Bonus Y points">
                             </div>
                             <p style="margin: 0 0 0.5rem 0; font-size: 0.82rem; opacity: 0.8;">Tier 2: alternative threshold and bonus for close scores.</p>
                             <div class="rules-tier-row">
                                 <div class="rules-tier-label">Tier 3</div>
-                                <input type="number" id="rulesTier3Within" min="0" placeholder="Within X points">
-                                <input type="number" id="rulesTier3Bonus" min="0" placeholder="Bonus Y points">
+                                <input type="number" inputmode="numeric" id="rulesTier3Within" min="0" placeholder="Within X points">
+                                <input type="number" inputmode="numeric" id="rulesTier3Bonus" min="0" placeholder="Bonus Y points">
                             </div>
                             <p style="margin: 0; font-size: 0.82rem; opacity: 0.8;">Tier 3: additional close-score threshold and bonus.</p>
                         </div>
@@ -607,12 +618,12 @@
                             <div class="input-group">
                                 <label for="rulesPreviewPred1">Predicted Home</label>
                                 <p style="margin: 0 0 0.35rem 0; font-size: 0.82rem; opacity: 0.8;">Predicted score for the home team.</p>
-                                <input type="number" id="rulesPreviewPred1" min="0" value="20">
+                                <input type="number" inputmode="numeric" id="rulesPreviewPred1" min="0" value="20">
                             </div>
                             <div class="input-group">
                                 <label for="rulesPreviewPred2">Predicted Away</label>
                                 <p style="margin: 0 0 0.35rem 0; font-size: 0.82rem; opacity: 0.8;">Predicted score for the away team.</p>
-                                <input type="number" id="rulesPreviewPred2" min="0" value="17">
+                                <input type="number" inputmode="numeric" id="rulesPreviewPred2" min="0" value="17">
                             </div>
                             <div class="input-group rules-checkbox-group rules-preview-toggle">
                                 <input type="checkbox" id="rulesPreviewJoker">
@@ -627,12 +638,12 @@
                             <div class="input-group">
                                 <label for="rulesPreviewActual1">Actual Home</label>
                                 <p style="margin: 0 0 0.35rem 0; font-size: 0.82rem; opacity: 0.8;">Actual score for the home team.</p>
-                                <input type="number" id="rulesPreviewActual1" min="0" value="21">
+                                <input type="number" inputmode="numeric" id="rulesPreviewActual1" min="0" value="21">
                             </div>
                             <div class="input-group">
                                 <label for="rulesPreviewActual2">Actual Away</label>
                                 <p style="margin: 0 0 0.35rem 0; font-size: 0.82rem; opacity: 0.8;">Actual score for the away team.</p>
-                                <input type="number" id="rulesPreviewActual2" min="0" value="16">
+                                <input type="number" inputmode="numeric" id="rulesPreviewActual2" min="0" value="16">
                             </div>
                         </div>
                         <div class="rules-preview-output" id="rulesPreviewOutput">Points preview will appear here.</div>
@@ -667,29 +678,29 @@
                             <div class="input-group">
                                 <label for="rulesEntryFeeAmount">Entry Fee Per Player (GBP)</label>
                                 <p style="margin: 0 0 0.35rem 0; font-size: 0.82rem; opacity: 0.8;">Amount each entrant pays into the prize pool.</p>
-                                <input type="number" id="rulesEntryFeeAmount" min="0" step="0.01">
+                                <input type="number" inputmode="decimal" id="rulesEntryFeeAmount" min="0" step="0.01">
                             </div>
                         </div>
                         <div class="fixture-edit-grid rules-grid-four">
                             <div class="input-group">
                                 <label for="rulesPayoutFirstPct">1st Place %</label>
                                 <p style="margin: 0 0 0.35rem 0; font-size: 0.82rem; opacity: 0.8;">Percent of fund allocated to first place.</p>
-                                <input type="number" id="rulesPayoutFirstPct" min="0" step="0.01">
+                                <input type="number" inputmode="decimal" id="rulesPayoutFirstPct" min="0" step="0.01">
                             </div>
                             <div class="input-group">
                                 <label for="rulesPayoutSecondPct">2nd Place %</label>
                                 <p style="margin: 0 0 0.35rem 0; font-size: 0.82rem; opacity: 0.8;">Percent of fund allocated to second place.</p>
-                                <input type="number" id="rulesPayoutSecondPct" min="0" step="0.01">
+                                <input type="number" inputmode="decimal" id="rulesPayoutSecondPct" min="0" step="0.01">
                             </div>
                             <div class="input-group">
                                 <label for="rulesPayoutThirdPct">3rd Place %</label>
                                 <p style="margin: 0 0 0.35rem 0; font-size: 0.82rem; opacity: 0.8;">Percent of fund allocated to third place.</p>
-                                <input type="number" id="rulesPayoutThirdPct" min="0" step="0.01">
+                                <input type="number" inputmode="decimal" id="rulesPayoutThirdPct" min="0" step="0.01">
                             </div>
                             <div class="input-group">
                                 <label for="rulesPayoutClosestTriesPct">Closest Tries %</label>
                                 <p style="margin: 0 0 0.35rem 0; font-size: 0.82rem; opacity: 0.8;">Percent of fund allocated to closest total-tries prediction.</p>
-                                <input type="number" id="rulesPayoutClosestTriesPct" min="0" step="0.01">
+                                <input type="number" inputmode="decimal" id="rulesPayoutClosestTriesPct" min="0" step="0.01">
                             </div>
                         </div>
                     </div>
@@ -717,7 +728,7 @@
                 <div class="years-form">
                 <div class="input-group" style="max-width: 420px;">
                     <label for="newYearInput">Add a year</label>
-                    <input type="number" id="newYearInput" min="2000" max="2100" placeholder="e.g. 2027">
+                    <input type="number" inputmode="numeric" id="newYearInput" min="2000" max="2100" placeholder="e.g. 2027">
                 </div>
                 <div class="input-group" style="max-width: 420px;">
                     <label for="newYearCopyRules">Copy scoring and prize rules from</label>
@@ -864,11 +875,11 @@
             <div class="fixture-edit-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
                 <div class="input-group">
                     <label for="edit-prediction-score1" id="edit-prediction-team1-label">Home score</label>
-                    <input type="number" id="edit-prediction-score1" min="0" placeholder="-">
+                    <input type="number" inputmode="numeric" id="edit-prediction-score1" min="0" placeholder="-">
                 </div>
                 <div class="input-group">
                     <label for="edit-prediction-score2" id="edit-prediction-team2-label">Away score</label>
-                    <input type="number" id="edit-prediction-score2" min="0" placeholder="-">
+                    <input type="number" inputmode="numeric" id="edit-prediction-score2" min="0" placeholder="-">
                 </div>
             </div>
             <p id="edit-prediction-lastyear" class="last-year-note hidden"></p>
@@ -899,19 +910,19 @@
             <div class="fixture-edit-grid rules-grid-two">
                 <div class="input-group">
                     <label id="nextMatchHomeScoreLabel" for="nextMatchHomeScore">Home Score</label>
-                    <input type="number" id="nextMatchHomeScore" min="0" placeholder="-">
+                    <input type="number" inputmode="numeric" id="nextMatchHomeScore" min="0" placeholder="-">
                 </div>
                 <div class="input-group">
                     <label id="nextMatchAwayScoreLabel" for="nextMatchAwayScore">Away Score</label>
-                    <input type="number" id="nextMatchAwayScore" min="0" placeholder="-">
+                    <input type="number" inputmode="numeric" id="nextMatchAwayScore" min="0" placeholder="-">
                 </div>
                 <div class="input-group">
                     <label id="nextMatchHomeTriesLabel" for="nextMatchHomeTries">Home Tries</label>
-                    <input type="number" id="nextMatchHomeTries" min="0" placeholder="-">
+                    <input type="number" inputmode="numeric" id="nextMatchHomeTries" min="0" placeholder="-">
                 </div>
                 <div class="input-group">
                     <label id="nextMatchAwayTriesLabel" for="nextMatchAwayTries">Away Tries</label>
-                    <input type="number" id="nextMatchAwayTries" min="0" placeholder="-">
+                    <input type="number" inputmode="numeric" id="nextMatchAwayTries" min="0" placeholder="-">
                 </div>
             </div>
             <div class="fixture-modal-actions">
@@ -945,6 +956,6 @@
     </div>
 
     <div class="app-footer"><span id="summaryUpdatedAt" class="app-footer-updated" aria-label="When the scores were last fetched"></span><span id="appVersion" class="app-version" aria-label="App version"></span></div>
-    <script src="dist/app.min.js?v=ab90d0bf" onerror="window.__recoverApp && window.__recoverApp(true)"></script>
+    <script src="dist/app.min.js?v=b99a55f6" onerror="window.__recoverApp && window.__recoverApp(true)"></script>
 </body>
 </html>
