@@ -2,7 +2,7 @@
 const TOUR_IMAGES = {
  "predictions": {
   "src": "tour-images/predictions.webp",
-  "v": "ec267b03",
+  "v": "e16c8fe3",
   "w": 780,
   "h": 1558,
   "marks": [
@@ -24,7 +24,7 @@ const TOUR_IMAGES = {
  },
  "score": {
   "src": "tour-images/score.webp",
-  "v": "f51467ba",
+  "v": "2118d3b9",
   "w": 780,
   "h": 1124,
   "marks": [
@@ -60,14 +60,14 @@ const TOUR_IMAGES = {
  },
  "view-compact": {
   "src": "tour-images/view-compact.webp",
-  "v": "a7bc9bd3",
+  "v": "8441413d",
   "w": 780,
   "h": 660,
   "marks": []
  },
  "view-classic": {
   "src": "tour-images/view-classic.webp",
-  "v": "199b513e",
+  "v": "1a204934",
   "w": 780,
   "h": 284,
   "marks": []
@@ -96,7 +96,7 @@ const TOUR_IMAGES = {
  },
  "admin-menu": {
   "src": "tour-images/admin-menu.webp",
-  "v": "8576fb33",
+  "v": "bbff2775",
   "w": 780,
   "h": 984,
   "marks": [
