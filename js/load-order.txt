@@ -31,3 +31,4 @@ whats-new.js
 connectivity.js
 app-shell.js
 pull-refresh.js
+bottom-tabs.js
