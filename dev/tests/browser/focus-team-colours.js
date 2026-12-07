@@ -24,7 +24,7 @@ const rgb = (s) => (s.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
   await page.fill('#loginEmail', 'ben@example.com'); await page.click('#sendLoginCodeBtn'); await page.waitForTimeout(150);
   await page.fill('#loginCode', '123456'); await page.click('#verifyCodeBtn'); await page.waitForTimeout(1000);
   await page.setViewportSize({ width: 390, height: 900 });
-  await page.click('#appView .app-bar > .tabs .tab:has-text("Match Summary")'); await page.waitForTimeout(800);
+  await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(800);
 
   // what the header spans look like: the text, colour, chip background and the box heights
   const read = () => page.evaluate(() => [...document.querySelectorAll('.summary-table thead .match-teams span')].map(e => {

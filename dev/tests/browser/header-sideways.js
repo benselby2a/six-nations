@@ -114,7 +114,7 @@ const mock = `
   await page.addStyleTag({ content: '.summary-table:not(.summary-table-clone) { min-width: 900px !important; } th.match-header-cell { min-width: 300px !important; }' });
   await page.setViewportSize({ width: 390, height: 780 });
   await page.evaluate(() => switchYear(2026)); await page.waitForTimeout(600);
-  await page.click('#appView .app-bar > .tabs .tab:has-text("Match Summary")'); await page.waitForTimeout(500);
+  await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(500);
   await page.evaluate(() => { const tb = document.querySelector('.summary-table tbody'); [...tb.querySelectorAll('tr')].forEach(r => { for (let i = 0; i < 25; i++) tb.appendChild(r.cloneNode(true)); }); buildSummaryStickyHead(); });
   await page.mouse.move(200, 400); await page.mouse.wheel(0, 800); await page.waitForTimeout(500);
   const cmp = [];

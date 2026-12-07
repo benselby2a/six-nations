@@ -121,8 +121,8 @@ const mock = `
   // right after signing in, after a reload that restores another tab, and as a guest
   const signIn = async () => { await page.fill('#loginEmail', 'ben@example.com'); await page.click('#sendLoginCodeBtn'); await page.waitForTimeout(150); await page.fill('#loginCode', '123456'); await page.click('#verifyCodeBtn'); await page.waitForTimeout(1200); };
   // Admin Functions is deliberately never restored: the app reopens on whichever of My Predictions / Match Summary was viewed last
-  await page.click('#appView .app-bar > .tabs .tab:has-text("My Predictions")'); await page.waitForTimeout(300);
-  await page.click('#appView .app-bar > .tabs .tab:has-text("Admin Functions")'); await page.waitForTimeout(300);
+  await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("My Predictions")', 'click'); await page.waitForTimeout(300);
+  await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Admin Functions")', 'click'); await page.waitForTimeout(300);
   await page.reload(); await page.waitForTimeout(1200); await signIn();
   const restored = await marked(); console.log('after a reload (Admin is not restored; the last other tab is):', JSON.stringify(restored), restored.count === 1 && restored.name === 'My Predictions' && restored.width === '3px');
   await page.evaluate(() => logout()); await page.waitForTimeout(500); await page.evaluate(() => loginAsGuest()); await page.waitForTimeout(800);

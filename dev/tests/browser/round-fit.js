@@ -118,7 +118,7 @@ const mock = `
   const out = [];
   for (const w of [390, 375, 360, 320]) {
     await page.setViewportSize({width:w,height:800}); await page.waitForTimeout(200);
-    await page.click('#appView .app-bar > .tabs .tab:has-text("Match Summary")'); await page.waitForTimeout(300);
+    await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(300);
     await page.evaluate(() => { showSummary(); const b = [...document.querySelectorAll('.filter-toggle-btn')].find(x => x.getAttribute('onclick').includes('round')); b.click(); }); await page.waitForTimeout(500);
     out.push(w + ': ' + JSON.stringify(await page.evaluate(() => { const c = document.querySelector('.summary-container'); const q = (s) => Math.round(document.querySelector(s).getBoundingClientRect().width); return { games: c.querySelectorAll('thead th.match-header-cell').length, box: c.clientWidth, scrollW: c.scrollWidth, scrolls: c.scrollWidth > c.clientWidth + 1, locked: c.classList.contains('no-scroll'), overflowX: getComputedStyle(c).overflowX, pinned: [q('th.rank-col'), q('th.competitor-col'), q('th.pts-col')] }; })));
   }

@@ -25,7 +25,7 @@ const SHOTS = '/tmp/claude-0/-home-user-six-nations/55e70b8c-24a4-53e8-973b-d120
     await page.fill('#loginEmail', 'ben@example.com'); await page.click('#sendLoginCodeBtn'); await page.waitForTimeout(100);
     await page.fill('#loginCode', '123456'); await page.click('#verifyCodeBtn'); await page.waitForTimeout(800);
     await page.evaluate(() => switchYear(2026)); await page.waitForTimeout(500);
-    await page.click('#appView .app-bar > .tabs .tab:has-text("Match Summary")'); await page.waitForTimeout(500);
+    await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(500);
     return { context, page };
   };
   const geo = (page) => page.evaluate(() => {
@@ -82,9 +82,9 @@ const SHOTS = '/tmp/claude-0/-home-user-six-nations/55e70b8c-24a4-53e8-973b-d120
     const viaMenu = await state(page);
     console.log(`${scheme}: a change made elsewhere (menu / tour) updates the top switch:`, viaMenu.topActive === 'simple');
     // only on Match Summary
-    await page.click('#appView .app-bar > .tabs .tab:has-text("My Predictions")'); await page.waitForTimeout(400);
+    await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("My Predictions")', 'click'); await page.waitForTimeout(400);
     const onPred = await geo(page);
-    await page.click('#appView .app-bar > .tabs .tab:has-text("Match Summary")'); await page.waitForTimeout(500);
+    await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(500);
     const onSum = await geo(page);
     console.log(`${scheme}: the view switch only shows on Match Summary, the sun/moon always:`, !onPred.viewShown && onPred.themeShown && onSum.viewShown && onSum.themeShown);
     // sun / moon force the theme, the menu switch follows

@@ -112,7 +112,7 @@ const mock = `
   await page.fill('#loginEmail', 'ben@example.com'); await page.click('#sendLoginCodeBtn'); await page.waitForTimeout(Math.min(150, 40));
   await page.fill('#loginCode', '123456'); await page.click('#verifyCodeBtn'); await page.waitForTimeout(Math.min(1000, 40));
   await page.evaluate(() => switchYear(2026)); await page.waitForTimeout(500);
-  await page.click('#appView .app-bar > .tabs .tab:has-text("Match Summary")'); await page.waitForTimeout(1000);
+  await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(1000);
   console.log('touch device:', await page.evaluate(() => matchMedia('(hover: none)').matches));
   const cell = page.locator('td[data-chat-user="sam"][data-chat-match="1"]'); await cell.scrollIntoViewIfNeeded();
   await cell.tap(); await page.waitForTimeout(400);

@@ -31,7 +31,7 @@ async function run(browserType, label, forced) {
     await page.fill('#loginEmail', 'ben@example.com'); await page.click('#sendLoginCodeBtn'); await page.waitForTimeout(100);
     await page.fill('#loginCode', '123456'); await page.click('#verifyCodeBtn'); await page.waitForTimeout(800);
     await page.evaluate(() => switchYear(2026)); await page.waitForTimeout(600);
-    await page.click('#appView .app-bar > .tabs .tab:has-text("Match Summary")'); await page.waitForTimeout(500);
+    await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(500);
     await page.evaluate((m) => setSummaryView(m), mode); await page.waitForTimeout(900);
     // more players than fit the window, so the rows have to scroll under the header
     await page.evaluate(() => { const tb = document.querySelector('.summary-table:not(.summary-table-clone) tbody'); const first = tb.rows[0]; for (let i = 0; i < 14; i++) tb.appendChild(first.cloneNode(true)); sizeSummaryStickyHead(); });

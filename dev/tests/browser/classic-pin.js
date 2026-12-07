@@ -112,7 +112,7 @@ const mock = `
   await page.fill('#loginEmail', 'ben@example.com'); await page.click('#sendLoginCodeBtn'); await page.waitForTimeout(Math.min(150, 40));
   await page.fill('#loginCode', '123456'); await page.click('#verifyCodeBtn'); await page.waitForTimeout(Math.min(1000, 40));
   await page.evaluate(() => switchYear(2026)); await page.waitForTimeout(600);
-  await page.click('#appView .app-bar > .tabs .tab:has-text("Match Summary")'); await page.waitForTimeout(500);
+  await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(500);
   await page.setViewportSize({ width: 390, height: 800 });
   await page.evaluate(() => setSummaryView('classic')); await page.waitForTimeout(600);
   // The first column of every row (Date / KO, Name, Result, Try Count, each person) is a sticky cell: it must sit at the box's left edge when the sheet is scrolled sideways

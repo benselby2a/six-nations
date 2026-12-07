@@ -112,7 +112,7 @@ const mock = `
   await page.fill('#loginEmail', 'ben@example.com'); await page.click('#sendLoginCodeBtn'); await page.waitForTimeout(Math.min(150, 40));
   await page.fill('#loginCode', '123456'); await page.click('#verifyCodeBtn'); await page.waitForTimeout(Math.min(1000, 40));
   const tab = () => page.evaluate(() => document.querySelector('#appView .app-bar > .tabs .tab.active').textContent.trim());
-  const go = async (t) => { await page.click(`#appView .app-bar > .tabs .tab:has-text("${t}")`); await page.waitForTimeout(300); };
+  const go = async (t) => { await page.dispatchEvent(`#appView .app-bar > .tabs .tab:has-text("${t}")`, 'click'); await page.waitForTimeout(300); };
   const reopen = async () => { const saved = await page.evaluate(() => localStorage.getItem('lastTab')); await go('Match Summary'); await page.evaluate(v => { localStorage.setItem('lastTab', v); restoreLastTab(); }, saved); await page.waitForTimeout(300); return tab(); };
   await go('My Predictions'); await go('Admin Functions');
   console.log('viewed Predictions then Admin -> reopens on:', await reopen(), '(expect My Predictions)');

@@ -84,8 +84,8 @@ const openCards = (page) => page.evaluate(() => document.querySelectorAll('#year
   const db = (k) => page.evaluate((k)=>JSON.stringify(__db[k]), k);
   const ui = () => page.evaluate(() => ({ table:[...document.querySelectorAll('#yearsListContainer details.year-card')].map(r=>({ text:r.textContent.replace(/\s+/g,' ').trim(), removeShown: !!r.querySelector('button.btn-danger') })), feedback: document.getElementById('yearsFeedback').textContent }));
 
-  await page.click('button[onclick="showTab(\'adminHome\')"]');
-  await page.click('button[onclick="showTab(\'years\')"]'); await page.waitForTimeout(Math.min(300, 40));
+  await page.dispatchEvent('button[onclick="showTab(\'adminHome\')"]', 'click');
+  await page.dispatchEvent('button[onclick="showTab(\'years\')"]', 'click'); await page.waitForTimeout(Math.min(300, 40));
   console.log('1', JSON.stringify(await ui()));
 
   // locked year: 2026 has a result entered

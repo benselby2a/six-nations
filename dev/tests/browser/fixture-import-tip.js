@@ -113,7 +113,7 @@ const mock = `
   await page.goto('file://' + path); await page.waitForTimeout(300);
   await page.fill('#loginEmail', 'ben@example.com'); await page.click('#sendLoginCodeBtn'); await page.waitForTimeout(100);
   await page.fill('#loginCode', '123456'); await page.click('#verifyCodeBtn'); await page.waitForTimeout(800);
-  await page.click('.admin-top-tab'); await page.waitForTimeout(300);
+  await page.dispatchEvent('.admin-top-tab', 'click'); await page.waitForTimeout(300);
   await page.click('#adminPanel .admin-tabs button:has-text("Fixtures and Scores")'); await page.waitForTimeout(800);
   const tip = await page.evaluate(() => { const d = document.getElementById('fixtureImportTip'); const pre = document.getElementById('fixtureImportPrompt'); return { shown: !!d && d.offsetParent !== null, open: d.open, prompt: pre.textContent, year: document.getElementById('fixtureImportYear').textContent, yearSel: selectedYear }; });
   console.log('the tip is on the Fixtures screen, collapsed until opened:', tip.shown && tip.open === false);

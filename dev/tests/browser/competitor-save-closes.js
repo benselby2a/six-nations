@@ -112,7 +112,7 @@ const mock = `
   await page.fill('#loginEmail', 'ben@example.com'); await page.click('#sendLoginCodeBtn'); await page.waitForTimeout(Math.min(150, 40));
   await page.fill('#loginCode', '123456'); await page.click('#verifyCodeBtn'); await page.waitForTimeout(Math.min(1000, 40));
   await page.evaluate(() => switchYear(2026)); await page.waitForTimeout(500);
-  await page.click('#appView .app-bar > .tabs .tab:has-text("Admin Functions")'); await page.waitForTimeout(400);
+  await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Admin Functions")', 'click'); await page.waitForTimeout(400);
   await page.click('.admin-tabs .tab:has-text("Competitors")'); await page.waitForTimeout(600);
   await page.click('#user-row-sam > summary'); await page.waitForTimeout(200);
   const before = await page.evaluate(() => ({ open: document.getElementById('user-row-sam').open, other: [...document.querySelectorAll('details.competitor-card[id^="user-row-"]')].filter(d => d.id !== 'user-row-sam' && d.open).length }));

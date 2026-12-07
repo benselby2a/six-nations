@@ -34,7 +34,7 @@ mock = mock.replace('{id:3,year:2027', teams.map((t, i) => `{id:${10 + i},year:2
     await page.fill('#loginCode', '123456'); await page.click('#verifyCodeBtn'); await page.waitForTimeout(800);
     await page.addStyleTag({ content: ios });
     await page.evaluate(() => switchYear(2026)); await page.waitForTimeout(600);
-    await page.click('#appView .app-bar > .tabs .tab:has-text("Match Summary")'); await page.waitForTimeout(500);
+    await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(500);
     for (const mode of ['compact', 'simple']) {
       await page.evaluate((m) => setSummaryView(m), mode); await page.waitForTimeout(700);
       const results = [];

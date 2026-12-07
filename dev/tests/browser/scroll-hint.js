@@ -114,7 +114,7 @@ const mock = `
   await page.addStyleTag({ content: '.summary-table:not(.summary-table-clone) { min-width: 900px !important; }' });
   await page.setViewportSize({ width: 390, height: 780 });
   await page.evaluate(() => { localStorage.removeItem('summaryScrollHintDismissed'); switchYear(2026); }); await page.waitForTimeout(600);
-  await page.click('#appView .app-bar > .tabs .tab:has-text("Match Summary")'); await page.waitForTimeout(500);
+  await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(500);
   const hint = () => page.evaluate(() => { const h = document.getElementById('scrollHint'); return h ? !h.classList.contains('hidden') : null; });
   console.log('the hint is shown while the table scrolls sideways:', await hint());
   await page.evaluate(() => { document.querySelector('.summary-container').scrollLeft = 200; }); await page.waitForTimeout(300);

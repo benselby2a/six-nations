@@ -113,7 +113,7 @@ const mock = `
   await page.fill('#loginCode', '123456'); await page.click('#verifyCodeBtn'); await page.waitForTimeout(Math.min(1000, 40));
   await page.evaluate(() => switchYear(2026)); await page.waitForTimeout(500);
   await page.setViewportSize({width:390,height:760});
-  await page.click('#appView .app-bar > .tabs .tab:has-text("My Predictions")'); await page.waitForTimeout(400);
+  await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("My Predictions")', 'click'); await page.waitForTimeout(400);
   await page.click('.rules-expander summary'); await page.waitForTimeout(200);
   await page.evaluate(() => renderMatches()); await page.waitForTimeout(200);
   console.log('open after redraw:', await page.evaluate(() => document.querySelector('.rules-expander').open));

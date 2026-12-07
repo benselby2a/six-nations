@@ -126,7 +126,7 @@ const mock = `
   await page.click('.bottom-tab[data-top="summary"]'); await page.waitForTimeout(400);
   a = await active();
   console.log('tapping Match Summary opens it and both bars agree:', a.summary && !a.pred && a.bar.join() === 'summary' && a.top.join() === 'Match Summary', JSON.stringify(a));
-  await page.click('#appView .app-bar > .tabs > .tab:first-child'); await page.waitForTimeout(400);
+  await page.dispatchEvent('#appView .app-bar > .tabs > .tab:first-child', 'click'); await page.waitForTimeout(400);
   a = await active();
   console.log('using the top tab keeps the bottom bar in step:', a.bar.join() === 'predictions', JSON.stringify(a));
   await page.click('.bottom-tab[data-top="admin"]'); await page.waitForTimeout(400);

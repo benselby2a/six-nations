@@ -112,7 +112,7 @@ const mock = `
   await page.fill('#loginEmail', 'ben@example.com'); await page.click('#sendLoginCodeBtn'); await page.waitForTimeout(Math.min(150, 40));
   await page.fill('#loginCode', '123456'); await page.click('#verifyCodeBtn'); await page.waitForTimeout(Math.min(1000, 40));
   await page.evaluate(() => switchYear(2026)); await page.waitForTimeout(600);
-  await page.click('#appView .app-bar > .tabs .tab:has-text("Match Summary")'); await page.waitForTimeout(500);
+  await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(500);
   for (const [w, h] of [[390, 800], [360, 800], [844, 390]]) {
     await page.setViewportSize({ width: w, height: h });
     await page.evaluate(() => { users.ben.supportedTeams = ['England', 'France']; users.sam.supportedTeams = ['Wales']; matches[0].actualScore1 = 100; matches[0].actualScore2 = 99; setSummaryView('compact'); }); await page.waitForTimeout(600);

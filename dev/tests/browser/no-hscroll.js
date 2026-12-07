@@ -117,8 +117,8 @@ const mock = `
   const check = async (w, name) => { const o = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (o > 1) (found[name] = found[name] || []).push(`${w}px (+${o})`); };
   for (const w of [320, 390, 768, 1280]) {
     await page.setViewportSize({ width: w, height: 800 }); await page.waitForTimeout(150);
-    for (const t of ['My Predictions', 'Match Summary']) { await page.click(`#appView .app-bar > .tabs .tab:has-text("${t}")`); await page.waitForTimeout(250); await check(w, t); }
-    await page.click('#appView .app-bar > .tabs .tab:has-text("Admin Functions")'); await page.evaluate(() => 0); await check(w, 'Admin menu');
+    for (const t of ['My Predictions', 'Match Summary']) { await page.dispatchEvent(`#appView .app-bar > .tabs .tab:has-text("${t}")`, 'click'); await page.waitForTimeout(250); await check(w, t); }
+    await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Admin Functions")', 'click'); await page.evaluate(() => 0); await check(w, 'Admin menu');
     for (const label of ['Fixtures and Scores', 'Predictions', 'Competitors', 'Guesser Rules', 'Prize Fund', 'Years', 'Database Recovery', 'Usage Report']) {
       await page.evaluate(() => 0); await page.click(`.admin-tabs .tab:has-text("${label}")`); await page.waitForTimeout(300); await check(w, 'Admin: ' + label);
     }

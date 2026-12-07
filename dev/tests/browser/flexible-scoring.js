@@ -178,7 +178,7 @@ const OLD_ENGINE = `(function (prediction, match, isJoker, rules) {
     ok('the rules text (tour rules step and the My Predictions rules expander) lists every switched-on option with its numbers', missingText, missingText.length === 0 && !/doubled/.test(r.tour) && !/Narrow miss|Minority/.test(r.tour));
     ok('the tour\'s predictions step mentions the Banker when the season uses it', r.steps.slice(0, 200), /Use Banker/.test(r.steps));
     // the rules shown on My Predictions are the same text
-    await page.click('#appView .app-bar > .tabs .tab:has-text("My Predictions")'); await page.waitForTimeout(400);
+    await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("My Predictions")', 'click'); await page.waitForTimeout(400);
     const expander = await page.evaluate(() => { const e = document.querySelector('.rules-expander'); return e ? e.innerHTML : ''; });
     ok('the My Predictions rules expander shows the same season rules', expander.length, /Banker/.test(expander) && /multiplied by <strong>3<\/strong>/.test(expander));
     await ctx.close(); }

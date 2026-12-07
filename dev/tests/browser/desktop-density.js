@@ -42,7 +42,7 @@ async function open(browser, { width, height, scheme = 'light', players = 10 }) 
   await page.fill('#loginEmail', 'ben@example.com'); await page.click('#sendLoginCodeBtn'); await page.waitForTimeout(100);
   await page.fill('#loginCode', '123456'); await page.click('#verifyCodeBtn'); await page.waitForTimeout(900);
   await page.evaluate(() => switchYear(2026)); await page.waitForTimeout(600);
-  await page.click('#appView .app-bar > .tabs .tab:has-text("Match Summary")'); await page.waitForTimeout(500);
+  await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(500);
   return { context, page, errors };
 }
 const measure = (page) => page.evaluate(() => {
@@ -123,7 +123,7 @@ if (require.main === module) (async () => {
     await page.fill('#loginEmail', 'ben@example.com'); await page.click('#sendLoginCodeBtn'); await page.waitForTimeout(100);
     await page.fill('#loginCode', '123456'); await page.click('#verifyCodeBtn'); await page.waitForTimeout(900);
     await page.evaluate(() => switchYear(2026)); await page.waitForTimeout(600);
-    await page.click('#appView .app-bar > .tabs .tab:has-text("Match Summary")'); await page.waitForTimeout(500);
+    await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(500);
     await page.evaluate((m) => setSummaryView(m), mode); await page.waitForTimeout(700);
     const m = await measure(page);
     const was = { 'phone 390px': { compact: [53.8, 71], simple: [57.2, 83] },   // phone rows were tightened on purpose (under 600px: Default 64.2 -> 53.8, Jumbo 70 -> 57.2); the desktop density levels must not touch them

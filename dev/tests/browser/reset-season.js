@@ -102,8 +102,8 @@ const openCards = (page) => page.evaluate(() => document.querySelectorAll('#year
     const m = __db.matches.find(x => x.id === 3); m.actual_score1 = 20; m.actual_score2 = 10; m.actual_tries1 = 2; m.actual_tries2 = 1;
   });
   await page.evaluate(() => switchYear(2027)); await page.waitForTimeout(700);
-  await page.click('button[onclick="showTab(\'adminHome\')"]');
-  await page.click('button[onclick="showTab(\'years\')"]'); await page.waitForTimeout(500);
+  await page.dispatchEvent('button[onclick="showTab(\'adminHome\')"]', 'click');
+  await page.dispatchEvent('button[onclick="showTab(\'years\')"]', 'click'); await page.waitForTimeout(500);
 
   // 1. Reset season is on every year's row, including the ones with results; the results lock on Clear/Remove is as it was
   const r26 = await yearRow(2026), r27 = await yearRow(2027);

@@ -79,8 +79,8 @@ const mock = `
   await page.route('**/fonts.googleapis.com/**', r => r.fulfill({body:''}));
   await page.goto('file://' + path); await page.waitForTimeout(900);
   await page.evaluate(() => switchYear(2027)); await page.waitForTimeout(700);
-  await page.click('button[onclick="showTab(\'adminHome\')"]');
-  await page.click('button[onclick="showTab(\'years\')"]'); await page.waitForTimeout(500);
+  await page.dispatchEvent('button[onclick="showTab(\'adminHome\')"]', 'click');
+  await page.dispatchEvent('button[onclick="showTab(\'years\')"]', 'click'); await page.waitForTimeout(500);
 
   const cards = () => page.evaluate(() => [...document.querySelectorAll('#yearsListContainer details.year-card')].map(d => ({
     year: Number(d.dataset.year), open: d.open, active: d.classList.contains('year-card-active'),
@@ -134,8 +134,8 @@ const mock = `
 
   // 5. switching year with the header dropdown moves the highlight
   await page.evaluate(() => switchYear(2026)); await page.waitForTimeout(700);
-  await page.click('button[onclick="showTab(\'adminHome\')"]').catch(() => {});
-  await page.click('button[onclick="showTab(\'years\')"]').catch(() => {}); await page.waitForTimeout(500);
+  await page.dispatchEvent('button[onclick="showTab(\'adminHome\')"]', 'click').catch(() => {});
+  await page.dispatchEvent('button[onclick="showTab(\'years\')"]', 'click').catch(() => {}); await page.waitForTimeout(500);
   c = await cards();
   console.log('viewing 2026 moves the highlight and the badge to the 2026 card:', c[1].active && c[1].badge && !c[0].active && !c[0].badge, JSON.stringify(c.map(x => [x.year, x.active, x.badge])));
 

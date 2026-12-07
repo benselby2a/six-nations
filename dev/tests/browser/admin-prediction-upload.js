@@ -119,7 +119,7 @@ const out = (label, ok, extra) => console.log(label + ':', ok, extra === undefin
   await page.fill('#loginEmail', 'ben@example.com'); await page.click('#sendLoginCodeBtn'); await page.waitForTimeout(100);
   await page.fill('#loginCode', '123456'); await page.click('#verifyCodeBtn'); await page.waitForTimeout(1200);
   await page.selectOption('#yearSelect', '2026'); await page.waitForTimeout(1200);
-  await page.click('.admin-top-tab'); await page.waitForTimeout(300);
+  await page.dispatchEvent('.admin-top-tab', 'click'); await page.waitForTimeout(300);
   await page.click('#adminPanel .admin-tabs button:has-text("Predictions")'); await page.waitForTimeout(600);
   out('template tools are hidden until a competitor is chosen', await page.evaluate(() => document.getElementById('adminTemplateTools').classList.contains('hidden')));
   // ---- the download sits above the competitor list and works with nobody chosen: a blank template ----

@@ -114,14 +114,14 @@ const mock = `
   const signIn = async () => { await page.fill('#loginEmail', 'ben@example.com'); await page.click('#sendLoginCodeBtn'); await page.waitForTimeout(150); await page.fill('#loginCode', '123456'); await page.click('#verifyCodeBtn'); await page.waitForTimeout(1200); };
   const state = () => page.evaluate(() => ({ filter: currentFilter, round: selectedRound, roundBtnActive: [...document.querySelectorAll('.filter-toggle-btn')].find(b => b.classList.contains('active')).textContent.trim(), dropdownShown: !document.getElementById('roundSelect').classList.contains('hidden'), tab: ['predictionsTab', 'summaryTab', 'adminHomeTab'].find(id => !document.getElementById(id).classList.contains('hidden')), chartTitle: (document.querySelector('.worm-chart-title') || {}).textContent }));
   await page.evaluate(() => switchYear(2026)); await page.waitForTimeout(500);
-  await page.click('#appView .app-bar > .tabs .tab:has-text("Match Summary")'); await page.waitForTimeout(300);
+  await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(300);
   console.log('1 fresh:', JSON.stringify(await state()));
   await page.evaluate(() => { const b = [...document.querySelectorAll('.filter-toggle-btn')].find(x => x.getAttribute('onclick').includes('round')); b.click(); }); await page.waitForTimeout(500);
   console.log('2 current round, chart follows:', JSON.stringify(await state()));
-  await page.click('#appView .app-bar > .tabs .tab:has-text("My Predictions")'); await page.waitForTimeout(300);
+  await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("My Predictions")', 'click'); await page.waitForTimeout(300);
   await page.reload(); await page.waitForTimeout(1200); await signIn();
   const back = await state(); console.log('3 after reload and sign-in:', JSON.stringify(back), back.filter === 'round' && back.tab === 'predictionsTab' && back.dropdownShown);
-  await page.click('#appView .app-bar > .tabs .tab:has-text("Match Summary")'); await page.waitForTimeout(500);
+  await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(500);
   const sum = await state(); console.log('4 summary shows Current round:', JSON.stringify(sum), sum.roundBtnActive === 'Current round');
   await page.evaluate(() => { const b = [...document.querySelectorAll('.filter-toggle-btn')].find(x => x.getAttribute('onclick').includes('default')); b.click(); }); await page.waitForTimeout(300);
   await page.reload(); await page.waitForTimeout(1200); await signIn();

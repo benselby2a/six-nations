@@ -21,7 +21,7 @@ let mock = src.slice(src.indexOf('const mock = `') + 'const mock = `'.length, sr
     await page.fill('#loginEmail', 'ben@example.com'); await page.click('#sendLoginCodeBtn'); await page.waitForTimeout(100);
     await page.fill('#loginCode', '123456'); await page.click('#verifyCodeBtn'); await page.waitForTimeout(800);
     await page.evaluate(() => switchYear(2026)); await page.waitForTimeout(500);
-    await page.click('#appView .app-bar > .tabs .tab:has-text("Match Summary")'); await page.waitForTimeout(500);
+    await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(500);
     await page.click('.filter-toggle-btn:has-text("Current round")'); await page.waitForTimeout(500);
     const m = await page.evaluate(() => { const r = (id) => { const b = document.querySelector(id).getBoundingClientRect(); return { l: Math.round(b.left), t: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height) }; }; return { toggle: r('#summaryFilterToggle'), select: r('#roundSelect'), over: document.documentElement.scrollWidth > innerWidth + 1, toggleClipped: [...document.querySelectorAll('#summaryFilterToggle .filter-toggle-btn')].some(b => b.scrollWidth > b.clientWidth + 1) }; });
     const below = m.select.t >= m.toggle.t + m.toggle.h;

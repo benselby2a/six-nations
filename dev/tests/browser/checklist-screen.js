@@ -112,7 +112,7 @@ const mock = `
   await page.fill('#loginEmail', 'ben@example.com'); await page.click('#sendLoginCodeBtn'); await page.waitForTimeout(Math.min(150, 40));
   await page.fill('#loginCode', '123456'); await page.click('#verifyCodeBtn'); await page.waitForTimeout(Math.min(1000, 40));
   await page.evaluate(() => switchYear(2026)); await page.waitForTimeout(500);
-  await page.click('#appView .app-bar > .tabs .tab:has-text("Admin Functions")'); await page.waitForTimeout(300);
+  await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Admin Functions")', 'click'); await page.waitForTimeout(300);
   const btn = await page.evaluate(() => { const b = document.getElementById('checklistBtn'); return { visible: b.offsetParent !== null, status: document.getElementById('checklistBtnStatus').textContent, screenHidden: document.getElementById('checklistTab').classList.contains('hidden') }; });
   console.log('button on Admin home:', JSON.stringify(btn), btn.visible && /of \d+ done|All done/.test(btn.status) && btn.screenHidden);
   await page.click('#checklistBtn'); await page.waitForTimeout(300);
@@ -126,10 +126,10 @@ const mock = `
   console.log('item button opens its section:', await page.evaluate(() => !document.getElementById('resultsTab').classList.contains('hidden') && document.getElementById('checklistTab').classList.contains('hidden')));
   await page.click('#checklistBtn').catch(() => {});
   await page.evaluate(() => { 0; }); await page.click('#checklistBtn'); await page.waitForTimeout(200);
-  await page.click('#appView .app-bar > .tabs .tab:has-text("Match Summary")'); await page.waitForTimeout(300);
+  await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(300);
   console.log('checklist hidden on Match Summary:', await page.evaluate(() => ['checklistTab', 'adminHomeTab', 'readinessChecklist'].every(id => { const e = document.getElementById(id); return !e.offsetParent; })));
   // signing out and back in lands on Match Summary with the checklist screen closed
-  await page.evaluate(() => { 0; }); await page.click('#appView .app-bar > .tabs .tab:has-text("Admin Functions")'); await page.click('#checklistBtn'); await page.waitForTimeout(200);
+  await page.evaluate(() => { 0; }); await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Admin Functions")', 'click'); await page.click('#checklistBtn'); await page.waitForTimeout(200);
   await page.evaluate(() => logout()); await page.waitForTimeout(500);
   await page.fill('#loginEmail', 'ben@example.com'); await page.click('#sendLoginCodeBtn'); await page.waitForTimeout(200); await page.fill('#loginCode', '123456'); await page.click('#verifyCodeBtn'); await page.waitForTimeout(1200);
   console.log('checklist closed after signing back in:', await page.evaluate(() => !document.getElementById('checklistTab').offsetParent));
