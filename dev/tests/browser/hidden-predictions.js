@@ -114,7 +114,7 @@ const mock = `
   const state = () => page.evaluate(() => ({ locked: !!appSettings.predictionsLocked, note: !!document.querySelector('.predictions-hidden-note'), rows: [...document.querySelectorAll('.summary-container tbody tr')].map(tr => tr.dataset.player + ': ' + [...tr.querySelectorAll('td.prediction-cell, td:not([class])')].map(td => td.innerText.replace(/\\s+/g, ' ').trim()).join(' | ')), lockIcons: document.querySelectorAll('.summary-container td.hidden-prediction').length, triesCol: [...document.querySelectorAll('.summary-container td.tries-col')].map(td => td.innerText.trim()), prize: (document.getElementById('prizeMoneyContainer') || {}).innerText || '' }));
   // 2027 is not locked yet: nobody else's guesses show
   await page.evaluate(() => switchYear(2027)); await page.waitForTimeout(700);
-  await page.click('#appView .app-bar > .tabs .tab:has-text("Match Summary")'); await page.waitForTimeout(600);
+  await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(600);
   await page.evaluate(() => { users.sam.predictions[matches[0].id] = { team1: 21, team2: 17 }; users.ben.predictions[matches[0].id] = { team1: 30, team2: 10 }; users.sam.totalTries = 9; users.ben.totalTries = 11; showSummary(); });
   await page.waitForTimeout(500);
   const before = await page.evaluate(() => ({ list: [...document.querySelectorAll('.signed-up-list li')].map(li => li.textContent.trim()), table: !!document.querySelector('.summary-table'), note: (document.querySelector('.signed-up-note') || {}).textContent || '', head: (document.querySelector('.signed-up-panel h3') || {}).textContent || '' }));

@@ -113,7 +113,7 @@ const mock = `
   await page.fill('#loginCode', '123456'); await page.click('#verifyCodeBtn'); await page.waitForTimeout(Math.min(1000, 40));
   await page.evaluate(() => switchYear(2026)); await page.waitForTimeout(500);
   await page.setViewportSize({width:390,height:260});
-  await page.click('#appView .app-bar > .tabs .tab:has-text("Match Summary")'); await page.waitForTimeout(400);
+  await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(400);
   const y = await page.evaluate(() => document.querySelector('.summary-table').getBoundingClientRect().top + scrollY);
   const state = () => page.evaluate(() => { const i = document.querySelector('.summary-sticky-inner'); const th = i.querySelector('th.match-header-cell'); const r = th.getBoundingClientRect(); const real = document.querySelector('.summary-container th.match-header-cell').getBoundingClientRect(); return { realTop: Math.round(real.top), shown: r.bottom > 0 && r.top < innerHeight && getComputedStyle(i).visibility === 'visible', top: Math.round(r.top), left: Math.round(r.left), realLeft: Math.round(real.left), box: Math.round(document.querySelector('.summary-container').getBoundingClientRect().left), cloneW: Math.round(r.width), realW: Math.round(real.width) }; });
   await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(250);

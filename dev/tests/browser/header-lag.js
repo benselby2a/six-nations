@@ -43,7 +43,7 @@ mock = mock.replace('{id:3,year:2027', teams.map((t, i) => `{id:${10 + i},year:2
     if (how === 'fallback') extra += ' .summary-sticky-scroll { animation: none !important; }';   // only the script moves the header
     await page.addStyleTag({ content: extra });
     await page.evaluate(() => switchYear(2026)); await page.waitForTimeout(600);
-    await page.click('#appView .app-bar > .tabs .tab:has-text("Match Summary")'); await page.waitForTimeout(500);
+    await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(500);
     await page.evaluate((m) => setSummaryView(m), mode); await page.waitForTimeout(800);
     // scroll the page down until the real header has left the screen, so the pinned copy is the one showing
     await page.evaluate(() => { const r = document.querySelector('.summary-table thead').getBoundingClientRect(); window.scrollTo(0, window.scrollY + r.bottom + 20); }); await page.waitForTimeout(400);
@@ -105,7 +105,7 @@ mock = mock.replace('{id:3,year:2027', teams.map((t, i) => `{id:${10 + i},year:2
     await page.fill('#loginCode', '123456'); await page.click('#verifyCodeBtn'); await page.waitForTimeout(800);
     await page.addStyleTag({ content: ios + ' .summary-table-wrap { margin-left: 0.4px !important; }' });
     await page.evaluate(() => switchYear(2026)); await page.waitForTimeout(600);
-    await page.click('#appView .app-bar > .tabs .tab:has-text("Match Summary")'); await page.waitForTimeout(500);
+    await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(500);
     await page.evaluate((m) => setSummaryView(m), mode); await page.waitForTimeout(900);
     const g = await page.evaluate(() => {
       const dpr = window.devicePixelRatio, box = document.querySelector('.summary-container'), b = box.getBoundingClientRect();

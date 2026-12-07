@@ -110,7 +110,7 @@ const mock = `
   await page.fill('#loginCode', '123456'); await page.click('#verifyCodeBtn'); await page.waitForTimeout(1000);
   await page.evaluate(() => switchYear(2026)); await page.waitForTimeout(500);
   await page.setViewportSize({width:390,height:900});
-  await page.click('#appView .app-bar > .tabs .tab:has-text("Match Summary")'); await page.waitForTimeout(1000);
+  await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(1000);
   // the Compact view still has its flags (so the check below means something)
   await page.evaluate(() => setSummaryView('compact')); await page.waitForTimeout(400);
   console.log('compact still shows flags:', await page.evaluate(() => !!document.querySelector('.summary-table .supported-team-flags')));
@@ -118,6 +118,7 @@ const mock = `
   await pickView('simple'); await page.waitForTimeout(400);
   const order = await page.evaluate(() => [...document.querySelectorAll('#summaryViewSwitch .view-switch-btn')].map(b => b.dataset.view).join(','));
   console.log('menu order compact,classic,simple:', order === 'compact,classic,simple');
+  await page.mouse.move(1, 1); await page.waitForTimeout(100);   // park the mouse away from the table so no hover shading is measured
   const r = await page.evaluate(() => {
     const tbl = document.querySelector('.summary-container .summary-table');
     const emoji = /[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}]/u.test(tbl.textContent);

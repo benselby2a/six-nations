@@ -113,7 +113,7 @@ const mock = `
   await page.fill('#loginCode', '123456'); await page.click('#verifyCodeBtn'); await page.waitForTimeout(Math.min(1000, 40));
   await page.evaluate(() => switchYear(2026)); await page.waitForTimeout(500);
   await page.setViewportSize({width:390,height:800});
-  await page.click('#appView .app-bar > .tabs .tab:has-text("Match Summary")'); await page.waitForTimeout(1000);
+  await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(1000);
   const box = page.locator('.worm-chart-wrap'); await box.scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
   const phone = await page.evaluate(() => { const w = document.querySelector('.worm-chart-wrap').getBoundingClientRect(); const lab = getComputedStyle(document.querySelector('.worm-chart-svg .worm-axis-label')); const svg = document.querySelector('.worm-chart-svg'); const vb = svg.viewBox.baseVal; return { phoneClass: svg.classList.contains('phone'), chartH: Math.round(w.height), chartW: Math.round(w.width), labelPx: Math.round(parseFloat(lab.fontSize) * (w.width / vb.width) * 10) / 10 }; });
   console.log('phone chart:', JSON.stringify(phone), '| tall and readable on a phone:', phone.phoneClass && phone.chartH >= 300 && phone.labelPx >= 12);

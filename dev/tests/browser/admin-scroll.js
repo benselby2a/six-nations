@@ -112,7 +112,7 @@ const mock = `
   await page.goto('file://' + path); await page.waitForTimeout(Math.min(800, 40));
   await page.fill('#loginEmail', 'ben@example.com'); await page.click('#sendLoginCodeBtn'); await page.waitForTimeout(Math.min(150, 40));
   await page.fill('#loginCode', '123456'); await page.click('#verifyCodeBtn'); await page.waitForTimeout(Math.min(1000, 40));
-  await page.click('.admin-top-tab'); await page.waitForTimeout(300);
+  await page.dispatchEvent('.admin-top-tab', 'click'); await page.waitForTimeout(300);
   const sections = [['Setup Checklist', 'checklistTab'], ['Fixtures and Scores', 'resultsTab'], ['Predictions', 'scoreCorrectionsTab'], ['Competitors', 'competitorsTab'], ['Guesser Rules', 'rulesTab'], ['Prize Fund', 'prizeFundTab'], ['Years', 'yearsTab'], ['Database Recovery', 'recoveryTab'], ['Usage Report', 'usageReportTab'], ['Help', 'adminHelpTab']];
   const info = (id) => page.evaluate((id) => ({ y: Math.round(window.scrollY), top: Math.round(document.getElementById(id).getBoundingClientRect().top), visible: !document.getElementById(id).classList.contains('hidden') }), id);
   for (const [label, id] of sections) {
@@ -139,7 +139,7 @@ const mock = `
     await p2.goto('file://' + path); await p2.waitForTimeout(40);
     await p2.fill('#loginEmail', 'ben@example.com'); await p2.click('#sendLoginCodeBtn'); await p2.waitForTimeout(40);
     await p2.fill('#loginCode', '123456'); await p2.click('#verifyCodeBtn'); await p2.waitForTimeout(40);
-    await p2.click('.admin-top-tab'); await p2.waitForTimeout(100);
+    await p2.dispatchEvent('.admin-top-tab', 'click'); await p2.waitForTimeout(100);
     await p2.click('#adminPanel .admin-tabs button:has-text("Setup Checklist")');
     await p2.waitForTimeout(2600);   // past the last (2000ms) load-time jump to the top
     const r = await p2.evaluate(() => ({ y: Math.round(window.scrollY), top: Math.round(document.getElementById('checklistTab').getBoundingClientRect().top) }));

@@ -121,7 +121,7 @@ const mock = `
   const banners = () => page.evaluate(() => [...document.querySelectorAll('[data-past-year-banner]')].map(b => b.classList.contains('hidden') ? '-' : (b.classList.contains('past-year-past') ? 'past' : 'finished')));
   const openSections = async () => {
     const seen = {};
-    await page.click('button.tab:has-text("Admin Functions")'); await page.waitForTimeout(200);
+    await page.dispatchEvent('button.tab:has-text("Admin Functions")', 'click'); await page.waitForTimeout(200);
     for (const [label, id] of [['Fixtures and Scores', 'resultsTab'], ['Predictions', 'scoreCorrectionsTab'], ['Guesser Rules', 'rulesTab'], ['Prize Fund', 'prizeFundTab']]) {
       await page.evaluate(() => 0);
       await page.click(`.admin-tabs .tab:has-text("${label}")`); await page.waitForTimeout(250);

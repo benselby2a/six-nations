@@ -158,7 +158,7 @@ const mock = `
 
   // 1. admin adds just an email: it becomes a card
   console.log('1 admin sign-in:', await signIn('ben@example.com'), JSON.stringify((await view()).user));
-  await page.evaluate(() => { const find = (t) => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === t && b.offsetParent !== null); find('Admin Functions').click(); find('Competitors').click(); });
+  await page.evaluate(() => { const find = (t) => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === t && b.offsetParent !== null); document.querySelector('.admin-top-tab').click(); find('Competitors').click(); });
   await page.waitForTimeout(Math.min(600, 40));
   console.log('   cards at the top:', await page.evaluate(() => [...document.querySelectorAll('.competitor-card-new .cc-name')].map(n => n.textContent)), '| the old pending list is gone:', await page.evaluate(() => !document.querySelector('.pending-invites')));
   await page.click('#new-competitor-card > summary'); await page.evaluate(() => { window.__emailFree = true; });

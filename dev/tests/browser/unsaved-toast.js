@@ -114,7 +114,7 @@ const mock = `
   await page.evaluate(() => switchYear(2027)); await page.waitForTimeout(600);
   const toast = () => page.evaluate(() => { const t = document.getElementById('unsavedToast'); return { shown: !t.classList.contains('hidden') && getComputedStyle(t).display !== 'none', text: document.getElementById('unsavedToastText').textContent, fields: document.querySelectorAll('.unsaved-field').length }; });
   // 1. My Predictions: the tournament tries box saves itself a moment after typing stops (no toast, no Save button)
-  await page.click('#appView .app-bar > .tabs .tab:has-text("My Predictions")'); await page.waitForTimeout(500);
+  await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("My Predictions")', 'click'); await page.waitForTimeout(500);
   console.log('1 no Save button:', await page.evaluate(() => !document.getElementById('saveTriesBtn') && !document.querySelector('#triesSection button')));
   await page.evaluate(() => { window.__saveCalls = 0; const orig = Storage.savePredictions; Storage.savePredictions = async (...a) => { window.__saveCalls++; return orig.apply(Storage, a); }; });
   await page.click('#totalTries'); await page.keyboard.type('31', { delay: 80 }); await page.waitForTimeout(250);
@@ -127,7 +127,7 @@ const mock = `
   await page.fill('#totalTries', '28'); await page.click('#appView .app-bar'); await page.waitForTimeout(400);
   console.log('1 leaving the box saves straight away:', JSON.stringify(await page.evaluate(() => ({ saves: window.__saveCalls, saved: users[currentUsername].totalTries }))));
   // 2. Admin: Guesser Rules
-  await page.click('#appView .app-bar > .tabs .tab:has-text("Admin Functions")'); await page.waitForTimeout(400);
+  await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Admin Functions")', 'click'); await page.waitForTimeout(400);
   await page.click('.admin-tabs .tab:has-text("Guesser Rules")'); await page.waitForTimeout(700);
   const rulesInput = page.locator('#rulesTab input[type="number"]').first(); await rulesInput.click(); const before = await rulesInput.inputValue(); await rulesInput.fill(String(Number(before) + 1)); await page.waitForTimeout(150);
   const t2 = await toast(); console.log('2 after editing a rule:', JSON.stringify(t2), t2.shown && /Guesser rules/.test(t2.text));

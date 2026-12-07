@@ -128,7 +128,7 @@ const mock = `
     __db.predictions.push({id:50,user_id:1,match_id:99,team1_score:100,team2_score:100});
   });
   await page.evaluate(() => switchYear(2026)); await page.waitForTimeout(600);
-  await page.click('#appView .app-bar > .tabs .tab:has-text("Match Summary")'); await page.waitForTimeout(500);
+  await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(500);
   await page.evaluate(() => setSummaryView('simple')); await page.waitForTimeout(500);
   await page.evaluate(() => { const b = [...document.querySelectorAll('.filter-toggle-btn')].find(x => x.getAttribute('onclick').includes('round')); b.click(); }); await page.waitForTimeout(500);
   const measure = () => page.evaluate(() => {

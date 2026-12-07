@@ -112,7 +112,7 @@ const mock = `
   await page.fill('#loginEmail', 'ben@example.com'); await page.click('#sendLoginCodeBtn'); await page.waitForTimeout(40);
   await page.fill('#loginCode', '123456'); await page.click('#verifyCodeBtn'); await page.waitForTimeout(40);
   await page.evaluate(() => switchYear(2026)); await page.waitForTimeout(600);
-  await page.click('#appView .app-bar > .tabs .tab:has-text("Match Summary")'); await page.waitForTimeout(500);
+  await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(500);
   // Compact's type was made a little bigger (rules carrying the --compact-type marker). Compare the page with those rules and without them (the old sizes), with the worst-case content:
   // the sizes must be bigger (flags and, above 480px, names stay as they were: the Name column is a fixed width with no spare room), and the column widths, row heights, header height and number of text lines must be exactly the same, with nothing spilling out of a cell.
   const SELS = {
@@ -158,7 +158,7 @@ const mock = `
     await page.fill('#loginEmail', 'ben@example.com'); await page.click('#sendLoginCodeBtn'); await page.waitForTimeout(40);
     await page.fill('#loginCode', '123456'); await page.click('#verifyCodeBtn'); await page.waitForTimeout(40);
     await page.evaluate(() => switchYear(2026)); await page.waitForTimeout(500);
-    await page.click('#appView .app-bar > .tabs .tab:has-text("Match Summary")'); await page.waitForTimeout(400);
+    await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(400);
   }
   console.log('all widths ok:', allOk);
   console.log('errors', errors); await browser.close();

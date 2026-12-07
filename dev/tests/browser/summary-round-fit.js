@@ -112,7 +112,7 @@ const mock = `
   await page.fill('#loginEmail', 'ben@example.com'); await page.click('#sendLoginCodeBtn'); await page.waitForTimeout(Math.min(150, 40));
   await page.fill('#loginCode', '123456'); await page.click('#verifyCodeBtn'); await page.waitForTimeout(Math.min(1000, 40));
   await page.evaluate(() => switchYear(2026)); await page.waitForTimeout(500);
-  await page.click('#appView .app-bar > .tabs .tab:has-text("Match Summary")'); await page.waitForTimeout(300);
+  await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(300);
   await page.evaluate(() => { [...document.querySelectorAll('.filter-toggle-btn')].find(x=>x.getAttribute('onclick').includes('round')).click(); }); await page.waitForTimeout(300);
   const bad = [];
   for (const w of [320,360,390,430,768,1280]) { await page.setViewportSize({width:w,height:800}); await page.waitForTimeout(200);

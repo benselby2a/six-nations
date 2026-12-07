@@ -143,7 +143,7 @@ const mock = `
   console.log('   signs in as:', (await state()).user);
 
   // 5. admin screen: no sign-up toggle, email hints present
-  await page.evaluate(() => { const find = (t) => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === t && b.offsetParent !== null); find('Admin Functions').click(); find('Competitors').click(); });
+  await page.evaluate(() => { const find = (t) => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === t && b.offsetParent !== null); document.querySelector('.admin-top-tab').click(); find('Competitors').click(); });
   await page.waitForTimeout(Math.min(600, 40));
   console.log('5 competitors screen: sign-up toggle gone:', await page.evaluate(() => !document.getElementById('allowSelfSignupToggle') && typeof toggleAllowSelfSignup === 'undefined'), '| email hints:', await page.evaluate(() => [...document.querySelectorAll('#new-competitor-card .cc-field .profile-hint, #user-row-sam .cc-field .profile-hint')].map(h => h.textContent.trim()).filter(t => /email|sign in/i.test(t)).slice(0, 2)));
   await page.evaluate(() => logout()); await page.waitForTimeout(Math.min(400, 40));

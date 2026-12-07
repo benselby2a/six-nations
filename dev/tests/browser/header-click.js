@@ -113,7 +113,7 @@ const mock = `
     await page.fill('#loginEmail', 'ben@example.com'); await page.click('#sendLoginCodeBtn'); await page.waitForTimeout(150);
     await page.fill('#loginCode', '123456'); await page.click('#verifyCodeBtn'); await page.waitForTimeout(1200);
     await page.evaluate(() => switchYear(2026)); await page.waitForTimeout(500);
-    await page.click('#appView .app-bar > .tabs .tab:has-text("Match Summary")'); await page.waitForTimeout(700);
+    await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(700);
     return { page, ctx, errors };
   };
   // phone held sideways: the header itself opens the match details

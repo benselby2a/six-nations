@@ -123,7 +123,7 @@ const mock = `
   const db = () => page.evaluate(() => { const r = window.__db.scoring_rules.find(x => x.year === 2026) || {}; return { correct: r.correct_result_points, fee: r.entry_fee_amount, first: r.payout_first_pct, rulesSaved: window.__db.settings.some(s => s.key === 'rules_saved:2026'), prizeSaved: window.__db.settings.some(s => s.key === 'prize_saved:2026'), lock: window.__db.settings.some(s => s.key === 'predictions_locked:2026') }; });
   // give 2026 non-default scoring so the reset is visible
   await page.evaluate(async () => { window.__db.scoring_rules.find(x => x.year === 2026).correct_result_points = 5; activeScoringRules = await Storage.getActiveScoringRules(); populateRulesForm(activeScoringRules); });
-  await page.click('.admin-top-tab'); await page.waitForTimeout(300);
+  await page.dispatchEvent('.admin-top-tab', 'click'); await page.waitForTimeout(300);
   await page.click('#adminPanel .admin-tabs button:has-text("Guesser Rules")'); await page.waitForTimeout(500);
   console.log('the pages have their own Reset buttons:', await page.evaluate(() => document.getElementById('rulesResetBtn').textContent.trim() === 'Reset Rules' && document.getElementById('prizeResetBtn').textContent.trim() === 'Reset Prize Fund'));
   // an unsaved prize edit in the form must survive the rules reset

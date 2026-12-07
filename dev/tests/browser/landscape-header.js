@@ -112,7 +112,7 @@ const mock = `
   await page.fill('#loginEmail', 'ben@example.com'); await page.click('#sendLoginCodeBtn'); await page.waitForTimeout(Math.min(150, 40));
   await page.fill('#loginCode', '123456'); await page.click('#verifyCodeBtn'); await page.waitForTimeout(Math.min(1000, 40));
   await page.evaluate(() => switchYear(2026)); await page.waitForTimeout(500);
-  await page.click('#appView .app-bar > .tabs .tab:has-text("Match Summary")'); await page.waitForTimeout(1000);
+  await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(1000);
   const hidden = await page.evaluate(() => ['.match-date', '.match-tries', '.match-extras'].map(sel => [sel, [...document.querySelectorAll('.summary-container thead ' + sel)].every(e => getComputedStyle(e).display === 'none')]));
   const shown = await page.evaluate(() => ['.match-teams', '.match-result, .no-result'].map(sel => [sel, [...document.querySelectorAll('.summary-container thead ' + sel)].every(e => getComputedStyle(e).display !== 'none')]));
   console.log('landscape phone header hides:', JSON.stringify(hidden), '| keeps:', JSON.stringify(shown));

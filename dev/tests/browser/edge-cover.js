@@ -18,7 +18,7 @@ mock = mock.replace('{id:3,year:2027', teams.map((t, i) => `{id:${10 + i},year:2
     await page.fill('#loginEmail', 'ben@example.com'); await page.click('#sendLoginCodeBtn'); await page.waitForTimeout(100);
     await page.fill('#loginCode', '123456'); await page.click('#verifyCodeBtn'); await page.waitForTimeout(800);
     await page.evaluate(() => switchYear(2026)); await page.waitForTimeout(500);
-    await page.click('#appView .app-bar > .tabs .tab:has-text("Match Summary")'); await page.waitForTimeout(500);
+    await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(500);
     await page.evaluate((m) => setSummaryView(m), view); await page.waitForTimeout(700);
     await page.evaluate(() => { document.querySelector('.summary-container').scrollLeft = 130; }); await page.waitForTimeout(400);
     const r = await page.evaluate(() => {

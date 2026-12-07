@@ -112,7 +112,7 @@ const mock = `
   await page.fill('#loginEmail', 'ben@example.com'); await page.click('#sendLoginCodeBtn'); await page.waitForTimeout(Math.min(150, 40));
   await page.fill('#loginCode', '123456'); await page.click('#verifyCodeBtn'); await page.waitForTimeout(Math.min(1000, 40));
   await page.evaluate(() => switchYear(2026)); await page.waitForTimeout(600);
-  await page.click('#appView .app-bar > .tabs .tab:has-text("Match Summary")'); await page.waitForTimeout(500);
+  await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(500);
   const look = () => page.evaluate(() => { const q = sel => { const e = [...document.querySelectorAll(sel)].find(x => x.offsetParent); if (!e) return null; const c = getComputedStyle(e), r = e.getBoundingClientRect(); return { bg: c.backgroundColor, radius: c.borderRadius, w: Math.round(r.width), h: Math.round(r.height) }; }; return { cell: q('td.joker-cell .joker-indicator'), inline: q('.cell-score .joker-inline'), header: q('.match-result-row .joker-inline') }; });
   await page.locator('.summary-container').first().screenshot({ path: '/tmp/joker-compact.png' });
   console.log('compact view:', JSON.stringify(await look()));

@@ -18,7 +18,7 @@ const { baseDb, openApp } = require('../flex-mock');
   // ---- 1. Before the migration: no errors, rules and fixtures still save (without the new fields) ----
   { const errs = [];
     const { ctx, page } = await openApp(browser, { errors: errs, missing: ['user_banker_selections', 'extra_rules', 'points_multiplier'] });
-    await page.click('#appView .app-bar > .tabs .tab:has-text("Match Summary")'); await page.waitForTimeout(600);
+    await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(600);
     const s = await page.evaluate(() => ({ rows: document.querySelectorAll('.summary-table tbody tr').length, bankers: JSON.stringify(userBankerSelections), extras: getEffectiveScoringRules().extras.banker.enabled }));
     ok('before the migration the summary draws, there are no Bankers and the extras are off', s, s.rows === 4 && s.bankers === '{}' && s.extras === false);
     const saved = await page.evaluate(async () => {
@@ -34,7 +34,7 @@ const { baseDb, openApp } = require('../flex-mock');
 
   // ---- 2. Picking a Banker on My Predictions (unlocked): one per round, moved by ticking another, never on the Joker match ----
   { const { ctx, page } = await openApp(browser, { db: bankerDb(false), errors });
-    await page.click('#appView .app-bar > .tabs .tab:has-text("My Predictions")'); await page.waitForTimeout(500);
+    await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("My Predictions")', 'click'); await page.waitForTimeout(500);
     await page.evaluate(() => openEditPredictionModal('self', 4)); await page.waitForTimeout(200);
     const m = await page.evaluate(() => ({ shown: getComputedStyle(document.getElementById('edit-prediction-banker-group')).display, label: document.getElementById('edit-prediction-banker-label').textContent, disabled: document.getElementById('edit-prediction-banker').disabled, joker: document.getElementById('edit-prediction-joker-label').textContent }));
     ok('the edit-prediction modal has a Banker tick box with the season\'s numbers, and the Joker label uses the season multiplier', m, m.shown === 'flex' && /x2 points if the result is right, -3 if wrong/.test(m.label) && !m.disabled && /Use Joker \(x2 points\)/.test(m.joker));
@@ -61,7 +61,7 @@ const { baseDb, openApp } = require('../flex-mock');
     db.user_banker_selections = [{ id: 1, user_id: 2, match_id: 3 }];
     db.matches[2].points_multiplier = 2;
     const { ctx, page } = await openApp(browser, { db, errors });
-    await page.click('#appView .app-bar > .tabs .tab:has-text("Match Summary")'); await page.waitForTimeout(600);
+    await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(600);
     await page.evaluate(() => setSummaryView('compact')); await page.waitForTimeout(500);
     const d = await page.evaluate(() => {
       const cell = document.querySelector('td[data-chat-user="sam"][data-chat-match="3"], td[data-pred-user="sam"][data-pred-match="3"]') || [...document.querySelectorAll('.summary-table tbody tr')].find(tr => /Sam/.test(tr.textContent));
@@ -110,7 +110,7 @@ const { baseDb, openApp } = require('../flex-mock');
 
   // ---- 4. Rules editor: new sections save to extra_rules; prize percentages still have to total 100 ----
   { const { ctx, page } = await openApp(browser, { errors });
-    await page.click('.admin-top-tab'); await page.waitForTimeout(300);
+    await page.dispatchEvent('.admin-top-tab', 'click'); await page.waitForTimeout(300);
     await page.click('#adminPanel .admin-tabs button:has-text("Guesser Rules")'); await page.waitForTimeout(500);
     const secs = await page.evaluate(() => ({ title: document.querySelector('#rulesExtrasContainer h3').textContent, heads: [...document.querySelectorAll('#rulesExtrasContainer .extras-heading')].map(h => h.textContent.trim()), joker: !!document.querySelector('#rxJokerSlot #rxJokerMultiplier') && !!document.querySelector('#rxJokerSlot #rxBankerOn'), close: !!document.querySelector('#rxCloseSlot #rxCloseApplyTo'), boxes: document.querySelectorAll('.extras-section').length, year: /20\d\d/.test(document.getElementById('rulesExtrasContainer').textContent) }));
     ok('Advanced Scoring Options sit in the page: Joker & Banker in Base Scoring, the team choice in Close Score, the rest under plain subheadings, no year in the text', secs,

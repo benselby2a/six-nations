@@ -166,7 +166,7 @@ const mock = `
   console.log('the leaderboard step carries the download and Show match details bullets (4 numbered bullets matching the 4 marks):', leaderboard.items === 4 && /download icon/.test(leaderboard.text) && /Show match details/.test(leaderboard.text));
 
   // ---- the admin tour ----
-  await page.click('button.tab:has-text("Admin Functions")'); await page.waitForTimeout(300);
+  await page.dispatchEvent('button.tab:has-text("Admin Functions")', 'click'); await page.waitForTimeout(300);
   console.log('first time in the admin panel offers the tour:', await adminPromptShown());
   await page.click('#adminTourPromptYes'); await page.waitForTimeout(400);
   const adminSteps = await page.evaluate(() => tourState.steps.map(s => s.title));
@@ -178,15 +178,15 @@ const mock = `
   }
   await page.keyboard.press('Escape'); await page.waitForTimeout(200);
   console.log('left half way, not remembered:', await page.evaluate(() => localStorage.getItem('adminTourAnswered:ben')), '| not re-offered on leaving:', !(await adminPromptShown()));
-  await page.click('button.tab:has-text("Match Summary")'); await page.click('button.tab:has-text("Admin Functions")'); await page.waitForTimeout(300);
+  await page.dispatchEvent('button.tab:has-text("Match Summary")', 'click'); await page.dispatchEvent('button.tab:has-text("Admin Functions")', 'click'); await page.waitForTimeout(300);
   console.log('offered again next time:', await adminPromptShown());
   await page.click('#adminTourPromptYes'); await page.waitForTimeout(300);
   for (let i = 0; i < adminSteps.length; i++) { await tourNextClick(); await page.waitForTimeout(120); }
   console.log('finished, remembered:', await page.evaluate(() => localStorage.getItem('adminTourAnswered:ben')));
-  await page.click('button.tab:has-text("Match Summary")'); await page.click('button.tab:has-text("Admin Functions")'); await page.waitForTimeout(300);
+  await page.dispatchEvent('button.tab:has-text("Match Summary")', 'click'); await page.dispatchEvent('button.tab:has-text("Admin Functions")', 'click'); await page.waitForTimeout(300);
   console.log('not offered again:', !(await adminPromptShown()));
   await page.evaluate(() => { localStorage.removeItem('adminTourAnswered:ben'); });
-  await page.click('button.tab:has-text("Match Summary")'); await page.click('button.tab:has-text("Admin Functions")'); await page.waitForTimeout(300);
+  await page.dispatchEvent('button.tab:has-text("Match Summary")', 'click'); await page.dispatchEvent('button.tab:has-text("Admin Functions")', 'click'); await page.waitForTimeout(300);
   await page.click('#adminTourPromptModal button:has-text("No thanks")'); await page.waitForTimeout(150);
   console.log('No thanks remembered:', await page.evaluate(() => localStorage.getItem('adminTourAnswered:ben')));
   await page.click('#adminPanel .admin-tabs button:has-text("Help")'); await page.waitForTimeout(150);
