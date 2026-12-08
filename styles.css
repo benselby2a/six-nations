@@ -4595,3 +4595,11 @@ body.summary-compact .summary-table th.rank-col::before { content: ''; position:
 body.summary-compact:not(.summary-simple) .summary-table-wrap .summary-table thead th.rank-col,
 body.summary-compact:not(.summary-simple) .summary-table-wrap .summary-table thead th.competitor-col,
 body.summary-compact:not(.summary-simple) .summary-table-wrap .summary-table thead th.tries-col { vertical-align: top !important; padding-top: var(--dh-y, 0.2rem) !important; }
+
+/* iPhone: a slightly smaller initial circle, so it clears the top of the page */
+@supports (-webkit-touch-callout: none) {
+    @media (max-width: 600px) {
+        .avatar-btn { width: 32px; height: 32px; font-size: 0.95rem; }
+        .avatar-btn.avatar-pair { font-size: 0.66rem; }
+    }
+}
