@@ -4590,3 +4590,8 @@ body.summary-compact .summary-table th.rank-col::before { content: ''; position:
     body.summary-compact:not(.summary-simple) .summary-table thead th.tries-col { width: 3.6rem; min-width: 0; white-space: normal; padding-left: 0.25rem; padding-right: 0.25rem; letter-spacing: 0.02em; line-height: 1.15; }
     body.summary-compact:not(.summary-simple) .summary-table td.tries-col { width: 3.6rem; min-width: 0; padding-left: 0.25rem; padding-right: 0.25rem; }
 }
+
+/* Default view: the #, Competitor & Score and Predicted Tries headings start on the same line as the team names in the match headers */
+body.summary-compact:not(.summary-simple) .summary-table-wrap .summary-table thead th.rank-col,
+body.summary-compact:not(.summary-simple) .summary-table-wrap .summary-table thead th.competitor-col,
+body.summary-compact:not(.summary-simple) .summary-table-wrap .summary-table thead th.tries-col { vertical-align: top !important; padding-top: var(--dh-y, 0.2rem) !important; }
