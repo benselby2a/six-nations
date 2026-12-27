@@ -111,7 +111,7 @@ const mock = `
   await page.goto('file://' + path); await page.waitForTimeout(Math.min(800, 40));
   await page.fill('#loginEmail', 'ben@example.com'); await page.click('#sendLoginCodeBtn'); await page.waitForTimeout(Math.min(150, 40));
   await page.fill('#loginCode', '123456'); await page.click('#verifyCodeBtn'); await page.waitForTimeout(Math.min(1000, 40));
-  await page.addStyleTag({ content: '.summary-table:not(.summary-table-clone) { min-width: 900px !important; } th.match-header-cell { min-width: 300px !important; }' });
+  await page.addStyleTag({ content: 'body .summary-table th.match-header-cell { min-width: 300px !important; width: 300px !important; }' });   // wide match columns make the table scroll; forcing the table itself wider would stretch the fixed columns, which cannot happen in the app
   await page.setViewportSize({ width: 390, height: 780 });
   await page.evaluate(() => switchYear(2026)); await page.waitForTimeout(600);
   await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(500);
@@ -131,6 +131,7 @@ const mock = `
     }));
   }
   console.log(JSON.stringify(cmp));
+  console.log('the table really does scroll sideways:', await page.evaluate(() => { const c = document.querySelector('.summary-container'); return c.scrollWidth - c.clientWidth >= 120 && c.scrollLeft > 0; }));
   console.log('scrolling columns line up with the real table at every position:', cmp.every(c => c.scrolledColsOff.every(d => d <= 1)));
   console.log('fixed columns line up with the real table at every position:', cmp.every(c => c.pinnedColsOff.every(d => d <= 1)));
   console.log('the sideways movement is done by CSS scroll-driven animation where supported:', await page.evaluate(() => SCROLL_TIMELINE_OK ? (getComputedStyle(document.querySelector('.summary-sticky-scroll')).animationName === 'summary-slide' && !document.querySelector('.summary-sticky-scroll').style.transform) : 'not supported here'));
