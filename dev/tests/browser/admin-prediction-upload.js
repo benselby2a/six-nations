@@ -130,9 +130,9 @@ const out = (label, ok, extra) => console.log(label + ':', ok, extra === undefin
   const blankPath = tmp + '/blank-' + Date.now() + '.xlsx'; await dlBlank.saveAs(blankPath);
   const blankGrid = await page.evaluate(async (b64) => { const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0)); return await readXlsx(bytes); }, fs.readFileSync(blankPath).toString('base64'));
   out('blank template: file name without a player', /^predictions-template-2026\.xlsx$/.test(dlBlank.suggestedFilename()), dlBlank.suggestedFilename());
-  out('blank template: season filled, Player, Username and Total tries empty, instruction beside Player', blankGrid[1][1] === '2026' && blankGrid[2][1] === '' && /Fill in the player name/.test(blankGrid[2][2]) && blankGrid[3][1] === '' && blankGrid[4][1] === '', JSON.stringify(blankGrid.slice(1, 5)));
-  const blankRows = blankGrid.slice(blankGrid.findIndex(r => r[0] === 'Match id') + 1);
-  out('blank template: every 2026 fixture listed with empty scores; Joker Yes/No only where eligible', blankRows.length === 4 && blankRows.every(r => r[6] === '' && r[7] === '') && blankRows.find(r => r[0] === '2')[8] === 'n/a' && blankRows.find(r => r[0] === '4')[8] === 'No', JSON.stringify(blankRows.map(r => [r[0], r[6], r[7], r[8]])));
+  out('blank template: season filled, Player, Username and Total tries empty, instruction beside Player', blankGrid[1][1] === '2026' && blankGrid[2][1] === '' && /Type your name here/.test(blankGrid[2][2]) && !blankGrid[3][1] && blankGrid[4][1] === '', JSON.stringify(blankGrid.slice(1, 5)));
+  const blankRows = blankGrid.slice(blankGrid.findIndex(r => r.includes('Match id')) + 1);
+  out('blank template: every 2026 fixture listed with empty scores; Joker Yes/No only where eligible', blankRows.length === 4 && blankRows.every(r => r[4] === '' && r[5] === '') && blankRows.find(r => r[8] === '2')[7] === 'n/a' && blankRows.find(r => r[8] === '4')[7] === 'No', JSON.stringify(blankRows.map(r => [r[0], r[6], r[7], r[8]])));
   out('blank template status message', await page.evaluate(() => /Blank template downloaded/.test(document.getElementById('adminTemplateStatus').textContent)));
   await page.selectOption('#adminPredictionUserSelect', 'sam'); await page.waitForTimeout(400);
   out('template tools show for the chosen competitor', await page.evaluate(() => !document.getElementById('adminTemplateTools').classList.contains('hidden')));
@@ -142,24 +142,35 @@ const out = (label, ok, extra) => console.log(label + ':', ok, extra === undefin
   const xlsxPath = tmp + '/tpl-' + Date.now() + '.xlsx'; await dl.saveAs(xlsxPath);
   out('xlsx file name', /predictions-template-2026-sam\.xlsx$/.test(dl.suggestedFilename()), dl.suggestedFilename());
   const grid = await page.evaluate(async (b64) => { const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0)); return await readXlsx(bytes); }, fs.readFileSync(xlsxPath).toString('base64'));
-  const hdrIdx = grid.findIndex(r => r[0] === 'Match id');
+  const hdrIdx = grid.findIndex(r => r.includes('Match id'));
   out('xlsx: season, player, username and tries cells', grid[1][1] === '2026' && grid[2][1] === 'Sam' && grid[3][1] === 'sam' && grid[4][0] === 'Total tries' && grid[4][1] === '', JSON.stringify(grid.slice(1, 6)));
-  out('xlsx: header row and one row per 2026 fixture', hdrIdx === 9 && grid.length - hdrIdx - 1 === 4 && grid[hdrIdx].join('|') === 'Match id|Round|Date|Time|Home team|Away team|Home score|Away score|Joker', JSON.stringify(grid.slice(hdrIdx)));
-  const rowOf = (id) => grid.find((r, i) => i > hdrIdx && r[0] === String(id));
-  out('xlsx: existing prediction pre-filled, Joker n/a on a fixture that cannot take one, No on an eligible one', rowOf(1)[6] === '20' && rowOf(1)[7] === '25' && rowOf(2)[8] === 'n/a' && rowOf(4)[8] === 'No' && rowOf(4)[6] === '', JSON.stringify([rowOf(1), rowOf(2), rowOf(4)]));
+  out('xlsx: header row and one row per 2026 fixture', hdrIdx === 11 && grid.length - hdrIdx - 1 === 4 && grid[hdrIdx].join('|') === 'Round|Date|Time|Home team|Home score|Away score|Away team|Joker|Match id', JSON.stringify(grid.slice(hdrIdx)));
+  const rowOf = (id) => grid.find((r, i) => i > hdrIdx && r[8] === String(id));
+  out('xlsx: existing prediction pre-filled, Joker n/a on a fixture that cannot take one, No on an eligible one', rowOf(1)[4] === '20' && rowOf(1)[5] === '25' && rowOf(2)[7] === 'n/a' && rowOf(4)[7] === 'No' && rowOf(4)[4] === '', JSON.stringify([rowOf(1), rowOf(2), rowOf(4)]));
   // an independent check that it is a real zip package Excel can open
   const py = require('child_process').spawnSync('python3', ['-c', 'import zipfile,sys; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; print(",".join(sorted(z.namelist())))', xlsxPath]);
   out('xlsx is a valid zip with the workbook parts', py.status === 0 && /xl\/worksheets\/sheet1\.xml/.test(String(py.stdout)) && /\[Content_Types\]\.xml/.test(String(py.stdout)), String(py.stdout).trim() || String(py.stderr).trim());
   const sheetXml = require('child_process').spawnSync('python3', ['-c', 'import zipfile,sys; print(zipfile.ZipFile(sys.argv[1]).read("xl/worksheets/sheet1.xml").decode())', xlsxPath]).stdout.toString();
   out('xlsx has score, tries and Joker data validation', /type="whole"/.test(sheetXml) && /type="list"/.test(sheetXml) && /Yes,No/.test(sheetXml));
-  const xl = require('child_process').spawnSync('python3', ['-c', 'import openpyxl,sys; ws=openpyxl.load_workbook(sys.argv[1]).active; print(ws["A10"].value, ws["I14"].value, ws.max_row)', xlsxPath]);
+  const xl = require('child_process').spawnSync('python3', ['-c', 'import openpyxl,sys; ws=openpyxl.load_workbook(sys.argv[1]).active; print(ws["I12"].value, ws["H16"].value, ws.max_row)', xlsxPath]);
   if (xl.status === 0) out('openpyxl opens the template', /Match id/.test(String(xl.stdout)), String(xl.stdout).trim()); else console.log('openpyxl not available, skipped');
+
+  // ---- Email to player: no share sheet here, so it downloads the file and opens a written email to their address ----
+  await page.evaluate(() => { window.__mail = []; const orig = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.protocol === 'mailto:') { window.__mail.push(this.href); return; } return orig.call(this); }; competitorEmails.sam = 'sam@example.com'; Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true }); });
+  const [mailed] = await Promise.all([page.waitForEvent('download'), page.click('#adminEmailTemplateBtn')]); await page.waitForTimeout(300);
+  const mail = await page.evaluate(() => window.__mail);
+  out('Email to player downloads the template and starts an email to their address', /-sam\.xlsx$/.test(mailed.suggestedFilename()) && mail.length === 1 && mail[0].startsWith('mailto:sam@example.com?subject=') && /yellow/.test(decodeURIComponent(mail[0])), mail);
+  // where the device can share files (iPhone), the file itself goes to the share sheet
+  await page.evaluate(() => { window.__shared = null; Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true }); Object.defineProperty(navigator, 'share', { value: async (d) => { window.__shared = { name: d.files[0].name, size: d.files[0].size }; }, configurable: true }); });
+  await page.click('#adminEmailTemplateBtn'); await page.waitForTimeout(300);
+  const shared = await page.evaluate(() => window.__shared);
+  out('where files can be shared, the spreadsheet is handed to the share sheet and no email link opens', !!shared && /-sam\.xlsx$/.test(shared.name) && shared.size > 1000 && (await page.evaluate(() => window.__mail.length)) === 1, shared);
 
   // ---- csv: only for upload; a small writer for the test files ----
   const csvFrom = (g, sep) => '﻿' + g.map(r => r.map(v => { v = v === null || v === undefined ? '' : String(v); return /[",;\t\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(sep || ',')).join('\r\n') + '\r\n';
   const csvPath = tmp + '/tpl-' + Date.now() + '.csv'; fs.writeFileSync(csvPath, csvFrom(grid));
   const csvGrid = await page.evaluate((t) => parseCsv(t), fs.readFileSync(csvPath, 'utf8'));
-  out('csv reader: the template as csv reads back to the same cells', csvGrid.findIndex(r => r[0] === 'Match id') === 9 && csvGrid[3][1] === 'sam' && csvGrid.length >= 14, JSON.stringify(csvGrid.slice(2, 5)));
+  out('csv reader: the template as csv reads back to the same cells', csvGrid.findIndex(r => r.includes('Match id')) === 11 && csvGrid[3][1] === 'sam' && csvGrid.length >= 14, JSON.stringify(csvGrid.slice(2, 5)));
 
   // a filled-in file made from the template
   const makeFile = async (name, edit, format) => {
@@ -171,7 +182,7 @@ const out = (label, ok, extra) => console.log(label + ':', ok, extra === undefin
     }, { g, format });
     const p = tmp + '/' + name; fs.writeFileSync(p, Buffer.from(b64, 'base64')); return p;
   };
-  const setRow = (g, id, h, a, j) => { const r = g.find((x, i) => i > 9 && String(x[0]) === String(id)); r[6] = h; r[7] = a; if (j !== undefined) r[8] = j; return r; };
+  const setRow = (g, id, h, a, j) => { const r = g.find((x, i) => i > 11 && String(x[8]) === String(id)); r[4] = h; r[5] = a; if (j !== undefined) r[7] = j; return r; };
   const preview = () => page.evaluate(() => { const p = document.getElementById('adminUploadPreview'); return { shown: !p.classList.contains('hidden'), text: p.innerText, confirmDisabled: (document.getElementById('adminUploadConfirm') || {}).disabled, errors: [...p.querySelectorAll('.admin-upload-errors li')].map(l => l.textContent), warnings: [...p.querySelectorAll('.admin-upload-warnings li')].map(l => l.textContent) }; });
   const upload = async (file) => { await page.setInputFiles('#adminUploadFile', file); await page.waitForTimeout(500); return await preview(); };
   const db = () => page.evaluate(() => ({ preds: window.__db.predictions.filter(p => p.user_id === 2).map(p => [p.match_id, p.team1_score, p.team2_score]).sort((a, b) => a[0] - b[0]), tries: window.__db.user_tries.filter(t => t.user_id === 2).map(t => [t.year, t.total_tries]), jokers: window.__db.user_joker_selections.filter(j => j.user_id === 2).map(j => j.match_id).sort() }));
@@ -184,7 +195,7 @@ const out = (label, ok, extra) => console.log(label + ':', ok, extra === undefin
     setRow(g, 2, '12', '', 'Yes');     // one blank score, Joker on a fixture that cannot take one
     setRow(g, 4, '20', '15', 'Yes');
     setRow(g, 5, '9', '9', 'Yes');     // a second Joker (only 1 allowed)
-    g.push([99, 3, 'x', 'x', 'A', 'B', '1', '1', 'No']);   // unknown match id
+    g.push([3, 'x', 'x', 'A', '1', '1', 'B', 'No', 99]);   // unknown match id
     g[4][1] = 'lots';                  // tries not a number
   });
   let pv = await upload(bad);
@@ -261,10 +272,10 @@ const out = (label, ok, extra) => console.log(label + ':', ok, extra === undefin
   // ---- an .xls that is really SpreadsheetML (XML) or an HTML table, as other tools save them ----
   const xmlEsc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const gridWithBlankPlayer = JSON.parse(JSON.stringify(grid)); gridWithBlankPlayer[2][1] = ''; gridWithBlankPlayer[3][1] = '';
-  const setRowIn = (g, id, h, a, j) => { const rr = g.find((x, i) => i > 9 && String(x[0]) === String(id)); rr[6] = h; rr[7] = a; if (j !== undefined) rr[8] = j; };
+  const setRowIn = (g, id, h, a, j) => { const rr = g.find((x, i) => i > 11 && String(x[8]) === String(id)); rr[4] = h; rr[5] = a; if (j !== undefined) rr[7] = j; };
   setRowIn(gridWithBlankPlayer, 4, '21', '14', 'Yes'); setRowIn(gridWithBlankPlayer, 5, '7', '3', 'No'); setRowIn(gridWithBlankPlayer, 1, '30', '20'); gridWithBlankPlayer[4][1] = '52';
   const spreadsheetMl = '<?xml version="1.0"?>\n<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Predictions"><Table>' +
-    gridWithBlankPlayer.map((row, i) => row.length ? '<Row>' + row.map((v, c) => (v === '' ? '<Cell ss:Index="' + (c + 2) + '"/>' : '<Cell><Data ss:Type="' + (typeof v === 'number' ? 'Number' : 'String') + '">' + xmlEsc(v) + '</Data></Cell>')).join('') + '</Row>' : '<Row ss:Index="' + (i + 2) + '"/>').join('') + '</Table></Worksheet></Workbook>';
+    gridWithBlankPlayer.map((row, i) => row.length ? '<Row>' + row.map((v, c) => (v === '' ? '<Cell ss:Index="' + (c + 1) + '"/>' : '<Cell><Data ss:Type="' + (typeof v === 'number' ? 'Number' : 'String') + '">' + xmlEsc(v) + '</Data></Cell>')).join('') + '</Row>' : '<Row ss:Index="' + (i + 2) + '"/>').join('') + '</Table></Worksheet></Workbook>';
   pv = await upload(await (async () => { const fp = tmp + '/spreadsheetml.xls'; fs.writeFileSync(fp, spreadsheetMl); return fp; })());
   out('SpreadsheetML saved as .xls is read', pv.shown && !pv.errors.length && /30-20 \(changed\)/.test(pv.text) && /21-14 \(new\)/.test(pv.text) && /Total tries:[\s\S]*52/.test(pv.text) && pv.confirmDisabled === false, { errors: pv.errors, text: pv.text.replace(/\s+/g, ' ').slice(0, 240) });
   await page.click('.admin-upload-actions .btn-cancel'); await page.waitForTimeout(100);
@@ -310,7 +321,7 @@ const out = (label, ok, extra) => console.log(label + ':', ok, extra === undefin
   out('after the Joker moved: Joker on the new fixture, the old prediction and tries are kept', JSON.stringify(after2) === JSON.stringify({ preds: [[1, 30, 20], [4, 21, 14], [5, 7, 3]], tries: [[2026, 52]], jokers: [5] }), after2);
 
   // ---- a Joker on a fixture that cannot take one ----
-  pv = await upload(await makeFile('nopred.csv', g => { setRow(g, 4, '', '', 'No'); setRow(g, 5, '7', '3', 'No'); const r = g.find((x, i) => i > 9 && String(x[0]) === '2'); r[8] = 'Yes'; }, 'csv'));
+  pv = await upload(await makeFile('nopred.csv', g => { setRow(g, 4, '', '', 'No'); setRow(g, 5, '7', '3', 'No'); const r = g.find((x, i) => i > 11 && String(x[8]) === '2'); r[7] = 'Yes'; }, 'csv'));
   out('a Joker on a fixture that is not eligible is refused (csv)', pv.errors.some(e => /not Joker-eligible/.test(e)), pv.errors);
   await page.click('.admin-upload-actions .btn-cancel'); await page.waitForTimeout(100);
 

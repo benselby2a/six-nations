@@ -11,7 +11,7 @@
         var dark = m === 'dark' || (m !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
         if (dark) { document.documentElement.setAttribute('data-theme', 'dark'); }
     } catch (e) { /* the bundle applies the theme once it runs */ }</script>
-    <!-- version marker for copies of the page cached before the bundle existed (they look for this text): src="js/connectivity.js?v=ade79d90" -->
+    <!-- version marker for copies of the page cached before the bundle existed (they look for this text): src="js/connectivity.js?v=23df1947" -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Six Nations Predictor</title>
@@ -47,7 +47,7 @@
     <noscript><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- jsPDF and its table plugin are loaded on demand (see loadPdfLibs in js/export-pdf.js), not on every visit -->
-    <link rel="stylesheet" href="dist/app.min.css?v=ade79d90">
+    <link rel="stylesheet" href="dist/app.min.css?v=23df1947">
 </head>
 <body>
     <!-- Loading Screen -->
@@ -351,8 +351,9 @@
 
                 <div class="admin-template-download">
                     <button type="button" class="btn-small" onclick="downloadPredictionTemplate()">Download template (.xlsx)</button>
+                    <button type="button" class="btn-small btn-success" id="adminEmailTemplateBtn" onclick="emailPredictionTemplate()">Email to player</button>
                     <span id="adminTemplateStatus" class="tries-save-status" role="status" aria-live="polite"></span>
-                    <p class="admin-template-note">A blank template for filling in scores, Jokers and total tries in Excel. Once a competitor is chosen below it comes pre-filled with their saved predictions.</p>
+                    <p class="admin-template-note">A simple spreadsheet for someone who doesn’t use the app: they fill in the yellow boxes and send it back, then you choose them below and upload it. Choose a competitor first to put their name and saved predictions in it.</p>
                 </div>
 
                 <div class="admin-score-corrections-toolbar">
@@ -964,6 +965,6 @@
     </div>
 
     <div class="app-footer"><span id="summaryUpdatedAt" class="app-footer-updated" aria-label="When the scores were last fetched"></span><span id="appVersion" class="app-version" aria-label="App version"></span></div>
-    <script src="dist/app.min.js?v=ade79d90" onerror="window.__recoverApp && window.__recoverApp(true)"></script>
+    <script src="dist/app.min.js?v=23df1947" onerror="window.__recoverApp && window.__recoverApp(true)"></script>
 </body>
 </html>
