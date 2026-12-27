@@ -72,11 +72,14 @@ function xlsxColumnName(index) {
 }
 
 // options: { sheetName, rows (grid), widths: [chars per column], boldRows: [row index], inputCells: [{ row, col }] (shaded: the cells to fill in),
+//            titleRows, headerRows: [row index] (large title; white bold on green), hiddenRows: [row index], hiddenCols: [col index], fitToWidth: print one page wide,
 //            validations: [{ type: 'whole'|'list', sqref: 'G10:H20', formula: '0' | '"Yes,No"', title, message }] }
 function writeXlsx(options) {
     const rows = options.rows || [];
     const bold = new Set(options.boldRows || []);
     const inputs = new Set((options.inputCells || []).map(c => c.row + ':' + c.col));
+    const titles = new Set(options.titleRows || []), heads = new Set(options.headerRows || []);
+    const hiddenRows = new Set(options.hiddenRows || []), hiddenCols = new Set(options.hiddenCols || []);
     let sheetData = '';
     rows.forEach((row, r) => {
         let cells = '';
@@ -86,30 +89,34 @@ function writeXlsx(options) {
                 return;
             }
             const ref = xlsxColumnName(c) + (r + 1);
-            const style = inputs.has(r + ':' + c) ? 2 : (bold.has(r) ? 1 : 0);
+            const style = inputs.has(r + ':' + c) ? 2 : (titles.has(r) ? 3 : heads.has(r) ? 4 : bold.has(r) ? 1 : 0);
             if (typeof value === 'number' && Number.isFinite(value)) cells += `<c r="${ref}" s="${style}"><v>${value}</v></c>`;
             else cells += `<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${xlsxEscape(value)}</t></is></c>`;
         });
-        sheetData += `<row r="${r + 1}">${cells}</row>`;
+        sheetData += `<row r="${r + 1}"${hiddenRows.has(r) ? ' hidden="1"' : ''}>${cells}</row>`;
     });
-    const cols = (options.widths || []).map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('');
+    const cols = (options.widths || []).map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"${hiddenCols.has(i) ? ' hidden="1"' : ''}/>`).join('');
     const validations = (options.validations || []).length
         ? `<dataValidations count="${options.validations.length}">` + options.validations.map(v =>
             `<dataValidation type="${v.type}"${v.type === 'whole' ? ' operator="greaterThanOrEqual"' : ''} allowBlank="1" showInputMessage="1" showErrorMessage="1" errorTitle="${xlsxEscape(v.title || 'Check this cell')}" error="${xlsxEscape(v.message || '')}" sqref="${v.sqref}"><formula1>${xlsxEscape(v.formula)}</formula1></dataValidation>`).join('') + '</dataValidations>'
         : '';
     const sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-        + (cols ? `<cols>${cols}</cols>` : '') + `<sheetData>${sheetData}</sheetData>${validations}</worksheet>`;
+        + (options.fitToWidth ? '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' : '')
+        + (cols ? `<cols>${cols}</cols>` : '') + `<sheetData>${sheetData}</sheetData>${validations}`
+        + (options.fitToWidth ? '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>' : '') + '</worksheet>';
     const styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-        + '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'
-        + '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'
-        + '<fill><patternFill patternType="solid"><fgColor rgb="FFFFF2CC"/><bgColor indexed="64"/></patternFill></fill></fills>'
+        + '<fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="16"/><color rgb="FF00694B"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>'
+        + '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'
+        + '<fill><patternFill patternType="solid"><fgColor rgb="FFFFF2CC"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF00694B"/><bgColor indexed="64"/></patternFill></fill></fills>'
         + '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
         + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-        + '<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+        + '<cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
         + '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
-        + '<xf numFmtId="0" fontId="0" fillId="2" borderId="0" xfId="0" applyFill="1"/></cellXfs>'
+        + '<xf numFmtId="0" fontId="0" fillId="2" borderId="0" xfId="0" applyFill="1"/>'
+        + '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+        + '<xf numFmtId="0" fontId="3" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs>'
         + '</styleSheet>';
     const name = xlsxEscape((options.sheetName || 'Sheet1').slice(0, 31));
     return xlsxZip([

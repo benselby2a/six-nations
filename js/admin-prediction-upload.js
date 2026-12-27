@@ -6,7 +6,9 @@
 
 let adminUploadPlan = null;   // the checked upload waiting for the admin to confirm
 
-const ADMIN_TEMPLATE_HEADER = ['Match id', 'Round', 'Date', 'Time', 'Home team', 'Away team', 'Home score', 'Away score', 'Joker'];
+// Laid out to read like a form for someone who has never used the app: "France [ ] [ ] Ireland". The Match id the upload needs is the
+// last column, hidden. The upload finds columns by name, so older templates (Match id first) still work.
+const ADMIN_TEMPLATE_HEADER = ['Round', 'Date', 'Time', 'Home team', 'Home score', 'Away score', 'Away team', 'Joker', 'Match id'];
 
 function syncAdminTemplateTools() {
     const box = document.getElementById('adminTemplateTools');
@@ -40,19 +42,22 @@ function buildAdminTemplate(username) {
     const selected = new Set(user ? getUserSelectedJokerMatchIds(username) : []);
     const predictions = (user && user.predictions) || {};
     const rows = [];
-    rows.push(['Six Nations Guesser - predictions template']);
+    rows.push([`Six Nations Guesser ${selectedYear}: your predictions`]);
     rows.push(['Season', Number(selectedYear)]);
-    rows.push(['Player', user ? getDisplayName(username) : '', user ? '' : 'Fill in the player name, or leave blank and choose the player in the app when you upload.']);
-    rows.push(['Username', user ? username : '', user ? '' : 'Optional. The username is checked against the player you choose when you upload.']);
-    rows.push(['Total tries', user && user.totalTries !== null && user.totalTries !== undefined ? user.totalTries : '']);
-    rows.push(['Jokers allowed', required, required === 0 ? 'Jokers are switched off in the current rules.' : 'Only on fixtures marked Yes/No in the Joker column.']);
-    rows.push(['Fill in the shaded cells: Total tries, Home score, Away score and (where the fixture allows it) Joker = Yes or No. Leave a cell blank to keep what is already saved.']);
-    rows.push([user ? 'Do not change the Season, Username or Match id cells. Save the file as .xlsx, .xls or .csv and upload it on the same screen.' : 'Do not change the Season or Match id cells. Save the file as .xlsx, .xls or .csv and upload it on the same screen.']);
+    rows.push(['Player', user ? getDisplayName(username) : '', user ? '' : 'Type your name here.']);
+    rows.push(['Username', user ? username : '']);   // hidden: the upload checks it against the chosen competitor
+    rows.push(['Total tries', user && user.totalTries !== null && user.totalTries !== undefined ? user.totalTries : '', 'Tries in all matches added together']);
+    rows.push(['How to fill this in']);
+    rows.push(['1. In the yellow boxes, type the score you expect for each match.']);
+    rows.push([required === 0 ? '2. Jokers are not being used, so leave the Joker column as it is.'
+        : `2. For extra points, change No to Yes in the Joker column (you have ${required}).`]);
+    rows.push(['3. Type your total tries guess in the yellow box above.']);
+    rows.push(['4. Save the file and email it back.']);
     rows.push([]);
     const headerRow = rows.length;
     rows.push(ADMIN_TEMPLATE_HEADER.slice());
     const inputCells = [{ row: 4, col: 1 }];
-    if (!user) inputCells.push({ row: 2, col: 1 }, { row: 3, col: 1 });
+    if (!user) inputCells.push({ row: 2, col: 1 });
     const validations = [];
     const jokerCells = [];
     matches.forEach(match => {
@@ -60,18 +65,18 @@ function buildAdminTemplate(username) {
         const r = rows.length;
         const eligible = !!match.jokerEligible && required > 0;
         rows.push([
-            match.id, match.round || '', match.date || '', match.time || '', match.team1, match.team2,
-            prediction ? prediction.team1 : '', prediction ? prediction.team2 : '',
-            eligible ? (selected.has(match.id) ? 'Yes' : 'No') : 'n/a'
+            match.round || '', match.date || '', match.time || '', match.team1,
+            prediction ? prediction.team1 : '', prediction ? prediction.team2 : '', match.team2,
+            eligible ? (selected.has(match.id) ? 'Yes' : 'No') : 'n/a', match.id
         ]);
-        inputCells.push({ row: r, col: 6 }, { row: r, col: 7 });
-        if (eligible) { inputCells.push({ row: r, col: 8 }); jokerCells.push('I' + (r + 1)); }
+        inputCells.push({ row: r, col: 4 }, { row: r, col: 5 });
+        if (eligible) { inputCells.push({ row: r, col: 7 }); jokerCells.push('H' + (r + 1)); }
     });
     const last = rows.length;
-    if (matches.length) validations.push({ type: 'whole', sqref: `G${headerRow + 2}:H${last}`, formula: '0', title: 'Score', message: 'Enter a whole number of 0 or more, or leave blank.' });
+    if (matches.length) validations.push({ type: 'whole', sqref: `E${headerRow + 2}:F${last}`, formula: '0', title: 'Score', message: 'Enter a whole number of 0 or more, or leave blank.' });
     validations.push({ type: 'whole', sqref: 'B5', formula: '0', title: 'Total tries', message: 'Enter a whole number of 0 or more, or leave blank.' });
     if (jokerCells.length) validations.push({ type: 'list', sqref: jokerCells.join(' '), formula: '"Yes,No"', title: 'Joker', message: 'Choose Yes or No.' });
-    return { rows, boldRows: [0, headerRow], inputCells, validations, headerRow, widths: [10, 7, 14, 8, 18, 18, 12, 12, 9] };
+    return { sheetName: 'Predictions', rows, titleRows: [0], boldRows: [5], headerRows: [headerRow], hiddenRows: [3], hiddenCols: [8], fitToWidth: true, inputCells, validations, widths: [12, 14, 8, 16, 12, 12, 16, 9, 9] };
 }
 
 function downloadAdminBlob(bytes, type, filename) {
@@ -93,18 +98,62 @@ function setAdminTemplateStatus(text, isError) {
     el.classList.toggle('error', !!isError);
 }
 
-// Always available, above the competitor list: blank when no competitor is chosen, pre-filled with their saved predictions when one is
-function downloadPredictionTemplate() {
+const ADMIN_XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+// The template as a file: blank when no competitor is chosen, pre-filled with their saved predictions when one is
+function makePredictionTemplateFile() {
     const username = adminPredictionUsername && users[adminPredictionUsername] ? adminPredictionUsername : null;
+    const name = `predictions-template-${selectedYear}` + (username ? '-' + username.replace(/[^a-z0-9_-]+/gi, '_') : '') + '.xlsx';
+    return { username, name, bytes: writeXlsx(buildAdminTemplate(username)) };
+}
+
+const ADMIN_TEMPLATE_FAILED = 'The template could not be created in this browser. Try again, or use a different browser.';
+
+// Always available, above the competitor list
+function downloadPredictionTemplate() {
     try {
-        const template = buildAdminTemplate(username);
-        const base = `predictions-template-${selectedYear}` + (username ? '-' + username.replace(/[^a-z0-9_-]+/gi, '_') : '');
-        const bytes = writeXlsx({ sheetName: 'Predictions', rows: template.rows, boldRows: template.boldRows, inputCells: template.inputCells, validations: template.validations, widths: template.widths });
-        downloadAdminBlob(bytes, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', base + '.xlsx');
+        const { username, name, bytes } = makePredictionTemplateFile();
+        downloadAdminBlob(bytes, ADMIN_XLSX_TYPE, name);
         setAdminTemplateStatus(username ? `Template for ${getDisplayName(username)} downloaded, with their saved predictions.` : 'Blank template downloaded.', false);
     } catch (error) {
-        setAdminTemplateStatus('The template could not be created in this browser. Try again, or use a different browser.', true);
+        setAdminTemplateStatus(ADMIN_TEMPLATE_FAILED, true);
     }
+}
+
+// Phones (and Safari) can hand the file to Mail through the share sheet. Elsewhere no web page can attach a file to an email, so the
+// file is downloaded and a ready-written email opens (to the competitor's address if there is one) for the admin to attach it to.
+async function emailPredictionTemplate() {
+    let template;
+    try { template = makePredictionTemplateFile(); }
+    catch (error) { setAdminTemplateStatus(ADMIN_TEMPLATE_FAILED, true); return; }
+    const { username, name, bytes } = template;
+    const subject = `Six Nations Guesser ${selectedYear}: your predictions`;
+    const body = `Hi${username ? ' ' + getDisplayName(username) : ''},\n\nPlease fill in the yellow boxes in the attached spreadsheet with your score for each match, save it, and email it back to me.\n\nThanks`;
+    const file = typeof File === 'function' ? new File([bytes], name, { type: ADMIN_XLSX_TYPE }) : null;
+    if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+            await navigator.share({ files: [file], title: subject, text: body });
+            setAdminTemplateStatus('Template shared.', false);
+            return;
+        } catch (error) {
+            if (error && error.name === 'AbortError') { setAdminTemplateStatus('', false); return; }   // closed the share sheet
+        }
+    }
+    downloadAdminBlob(bytes, ADMIN_XLSX_TYPE, name);
+    if (username && !competitorEmails[username] && !competitorEmails2[username]) {   // not loaded yet on this screen
+        const { data } = await supabaseClient.rpc('admin_list_competitor_emails');
+        (data || []).forEach(row => {
+            if (row.email) competitorEmails[row.username] = row.email;
+            if (row.email2) competitorEmails2[row.username] = row.email2;
+        });
+    }
+    const to = username ? [competitorEmails[username], competitorEmails2[username]].filter(Boolean).map(a => encodeURIComponent(a).replace(/%40/g, '@')).join(',') : '';
+    const link = document.createElement('a');
+    link.href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setAdminTemplateStatus(`Email started. Attach the downloaded file ${name} before sending.`, false);
 }
 
 // ---- reading and checking an upload ----
@@ -150,7 +199,7 @@ function buildAdminUploadPlan(grid, username) {
         plan.warnings.push(`This template was made for "${fileUsername || filePlayer}" but you are saving it for ${getDisplayName(username)}.`);
     }
 
-    const headerIndex = grid.findIndex(row => cellText(row[0]).toLowerCase() === 'match id');
+    const headerIndex = grid.findIndex(row => row.some(cell => cellText(cell).toLowerCase() === 'match id'));
     if (headerIndex < 0) {
         plan.errors.push('The "Match id" header row was not found. Use the template downloaded from this screen.');
         return plan;
@@ -167,8 +216,8 @@ function buildAdminUploadPlan(grid, username) {
     // total tries
     const triesRow = labelRow('total tries');
     if (triesRow) {
-        const raw = triesRow.slice(1).map(cellText).find(v => v !== '');
-        if (raw === undefined) plan.totalTries = undefined;
+        const raw = cellText(triesRow[1]);   // only the box itself: the cell beside it holds a hint
+        if (raw === '') plan.totalTries = undefined;
         else {
             const parsed = parseWholeNumber(raw);
             if (parsed.error) plan.errors.push(`Total tries "${raw}" must be a whole number of 0 or more.`);
