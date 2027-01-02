@@ -107,7 +107,7 @@
             // Simple view: plain words only (no flags, cards, padlocks); a Joker is shown by colour
             const simple = summaryViewMode === 'simple';
             // The match in play, or else the next one, gets a faint column tint in Compact and Jumbo
-            let html = revealed ? '' : `<div class="predictions-hidden-note" role="status">${simple ? '' : '🔒 '}Other players' scores, Jokers and tries are hidden until predictions are locked. ${entryMark(true)} entered ${entryMark(false)} still missing</div>`;
+            let html = revealed ? '' : `<div class="predictions-hidden-note" role="status">${simple ? '' : '🔒 '}Other players' scores, Jokers and tries are hidden until predictions are locked.</div>`;
             html += scrollHintMarkup;
             html += '<div class="summary-table-wrap"><div class="summary-sticky-zone"><div class="summary-sticky-head"><div class="summary-sticky-inner"></div></div></div>';
             html += '<div class="summary-container">';
