@@ -71,7 +71,6 @@
 :root:not([data-theme="dark"]) .tour-card,
 :root:not([data-theme="dark"]) .fixture-chat-sheet,
 :root:not([data-theme="dark"]) .tries-stats-box,
-:root:not([data-theme="dark"]) .signed-up-panel,
 :root:not([data-theme="dark"]) .prize-money-box {
     --text: #fafafa;
     --white: #fafafa;
@@ -3615,7 +3614,6 @@ body { overflow-x: hidden; overflow-x: clip; overscroll-behavior-x: none; max-wi
 
 /* Tournament Stats and Prize Money: solid emerald panels in light mode (gold numbers, light text), as on the header */
 :root:not([data-theme="dark"]) .tries-stats-box,
-:root:not([data-theme="dark"]) .signed-up-panel,
 :root:not([data-theme="dark"]) .prize-money-box { background: var(--bar-bg); border-color: var(--bar-bg); color: var(--text); }
 
 /* Summary header cells: a fixed slot for each part, so everything lines up whatever a match has (joker, result, tries, chat) */
@@ -3840,7 +3838,6 @@ body .cell-score .joker-inline { width: 1.25rem; height: 1.25rem; font-size: 0.8
 
 /* Predictions hidden until predictions are locked */
 .predictions-hidden-note { margin: 0 0 0.6rem; padding: 0.55rem 0.8rem; border-radius: 8px; border: 1px solid var(--field-border); background: var(--field-bg); color: var(--text); font-size: 0.85rem; font-weight: 600; }
-.summary-table td.hidden-prediction { opacity: 0.7; }
 
 .last-year-note { font-size: 0.82rem; opacity: 0.75; margin: 0.4rem 0 0; }
 
@@ -3849,14 +3846,11 @@ body .cell-score .joker-inline { width: 1.25rem; height: 1.25rem; font-size: 0.8
 .connection-banner.hidden { display: none; }
 
 /* Summary before the lock: just who has signed up */
-.signed-up-panel { box-sizing: border-box; width: 100%; margin: 0 0 1.5rem; padding: 1.5rem; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px; text-align: center; }
-.signed-up-panel h3 { margin: 0 0 0.4rem; font-family: 'Bebas Neue', cursive; font-weight: 400; font-size: 1.5rem; letter-spacing: 0.1em; color: var(--bright-gold); text-transform: none; }
-.signed-up-note { margin: 0 0 1rem; font-size: 0.9rem; color: var(--muted); }
-.signed-up-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; text-align: left; }
-.signed-up-list li { display: flex; align-items: center; gap: 0.5rem; padding: 0.55rem 0.8rem; background: rgb(var(--ink) / 0.07); border: 1px solid var(--line-strong); border-radius: 8px; font-size: 1.02rem; min-width: 0; overflow-wrap: anywhere; }
-.signed-up-list li::before { content: ''; flex: none; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--gold); }
-.signed-up-you { color: var(--bright-gold); font-size: 0.85em; }
-.signed-up-empty { margin: 0; color: var(--muted); }
+/* Before predictions lock: a green tick where a guess is in, a red outlined cross where it is missing */
+.entry-mark { display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; font-size: 0.95rem; font-weight: 700; line-height: 1; vertical-align: middle; box-sizing: border-box; }
+.entry-in { background: #1b7f4b; color: #fff; }
+.entry-missing { border: 2px dashed #d0483e; color: #d0483e; }
+.predictions-hidden-note .entry-mark { width: 1.15rem; height: 1.15rem; font-size: 0.7rem; margin: 0 0.15rem 0 0.4rem; }
 
 /* iPhone Home Screen app: iOS fades and blurs anything within about 35px of the top edge (under the status bar), which made the team names in the pinned header fuzzy.
    The header (real and pinned copy alike, so nothing jumps when it pins) gets an empty strip of header colour there, so the names sit below the blurred band. (iPhone and iPad only, in the Home Screen app and in Safari; not on desktop.) */
@@ -4176,7 +4170,6 @@ body.summary-simple .match-header-cell .match-header-bottom .no-result { font-si
 body.summary-simple .summary-table td.prediction-cell { font-size: 1.1rem; }
 body.summary-simple .summary-table td.prediction-cell .cell-score { font-size: 1.2rem; font-weight: 800; }
 body.summary-simple .summary-table td.prediction-cell .points-earned { font-size: 0.95rem; font-weight: 700; padding: 0; border: 0; background: transparent; color: var(--text); text-shadow: none; height: auto; margin-top: 0.15rem; }
-body.summary-simple .summary-table td.hidden-prediction .cell-score { font-size: 1rem; font-weight: 600; color: var(--muted); }
 body.summary-simple .pred-score-tie { color: var(--text); }
 body.summary-simple .summary-table td.tries-col { font-size: 1.2rem; font-weight: 800; }   /* the same size and weight as the scores */
 body.summary-simple .summary-table thead th.tries-col { font-size: 1.1rem; font-weight: 800; letter-spacing: 0.03em; }   /* and the same as the team names in the match headers */
