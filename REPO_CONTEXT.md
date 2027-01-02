@@ -535,7 +535,7 @@ The app remembers only My Predictions or Match Summary as the last tab (never Ad
 
 A player's Joker pick on the summary has a small gold circle behind the card (`body.summary-compact .cell-score .joker-inline`; with the match details on the rows are unchanged); the header card has none. Look: `dev/test.sh joker-circle`.
 
-Before predictions lock (and with no result in), the Match Summary lists every active competitor alphabetically (no ranks), with entered / missing marks per fixture and the score and rank left blank. Classic view borrows Compact's table until the reveal.
+Before predictions lock (and with no result in), the Match Summary lists every active competitor alphabetically (no ranks), with entered / missing marks per fixture and the score and rank left blank. Classic view draws the same marks in its own sheet (`buildPdfStyleViewHtml`).
 
 New-version check (connectivity.js): about 1.5s after loading, and whenever the app comes back to the front, it fetches a fresh index.html (no-store) and compares the connectivity.js version tag with its own; a newer one reloads the app automatically (once per version, never while a pop-up or the tour is open). Needed because a Home Screen app can keep an old copy of the page. Test: `dev/test.sh version-check`.
 

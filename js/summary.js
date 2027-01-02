@@ -39,10 +39,7 @@
             const allUsers = predictionsRevealed() ? getParticipantUsernames() : getActiveUsernames();   // before the lock, include people who have entered nothing yet
 
             // Until predictions lock (or a result is in) other people's guesses are not shown: the table only says what they have entered. Your own row shows your guesses.
-            // It is always drawn as the ordinary table, so Classic borrows Compact's look until then.
             const revealed = predictionsRevealed();
-            document.body.classList.toggle('summary-classic', revealed && summaryViewMode === 'classic');
-            document.body.classList.toggle('summary-compact', summaryViewMode !== 'classic' || !revealed);
             const entryMark = (entered) => `<span class="entry-mark ${entered ? 'entry-in' : 'entry-missing'}" role="img" aria-label="${entered ? 'Entered' : 'Missing'}">${entered ? '✓' : '✗'}</span>`;
             const hasGuess = (username, match) => { const p = (users[username].predictions || {})[match.id]; return !!p && p.team1 != null && p.team2 != null; };
 
@@ -75,12 +72,16 @@
             }
 
             // Classic view: the same table, drawn like the PDF export (always the whole tournament; no match filter)
-            if (summaryViewMode === 'classic' && revealed) {
-                const sortedForPdf = pdfvSortedUsers();
-                container.innerHTML = buildPdfStyleViewHtml(matches, sortedForPdf);
+            const hiddenNote = (plain) => revealed ? '' : `<div class="predictions-hidden-note" role="status">${plain ? '' : '🔒 '}Other players' scores, Jokers and tries are hidden until predictions are locked.</div>`;
+            if (summaryViewMode === 'classic') {
+                // before the lock: no standings, everyone signed up in alphabetical order
+                const sortedForPdf = revealed ? pdfvSortedUsers() : allUsers
+                    .map(username => ({ username, nickname: toTitleCase(users[username].nickname || username), totalPoints: 0 }))
+                    .sort((a, b) => a.nickname.localeCompare(b.nickname, undefined, { sensitivity: 'base' }));
+                container.innerHTML = hiddenNote(false) + buildPdfStyleViewHtml(matches, sortedForPdf);
                 fitPdfView();
-                renderPrizeMoneyPanel(sortedForPdf);
-                renderWormChart(sortedForPdf);
+                renderPrizeMoneyPanel(revealed ? sortedForPdf : []);
+                renderWormChart(revealed ? sortedForPdf : []);
                 updateLeaderboard();
                 return;
             }
@@ -107,7 +108,7 @@
             // Simple view: plain words only (no flags, cards, padlocks); a Joker is shown by colour
             const simple = summaryViewMode === 'simple';
             // The match in play, or else the next one, gets a faint column tint in Compact and Jumbo
-            let html = revealed ? '' : `<div class="predictions-hidden-note" role="status">${simple ? '' : '🔒 '}Other players' scores, Jokers and tries are hidden until predictions are locked.</div>`;
+            let html = hiddenNote(simple);
             html += scrollHintMarkup;
             html += '<div class="summary-table-wrap"><div class="summary-sticky-zone"><div class="summary-sticky-head"><div class="summary-sticky-inner"></div></div></div>';
             html += '<div class="summary-container">';
