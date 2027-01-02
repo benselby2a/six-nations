@@ -16,7 +16,7 @@
         // Redraw only when something changed (no flicker, no lost scroll position on a refresh that found nothing new)
         function showSummaryIfChanged() {
             const sig = summarySignature();
-            if (sig !== null && sig === lastSummarySignature && document.querySelector('#summaryContainer .summary-table, #summaryContainer .signed-up-panel')) return false;
+            if (sig !== null && sig === lastSummarySignature && document.querySelector('#summaryContainer .summary-table')) return false;
             showSummary();
             return true;
         }
@@ -36,26 +36,20 @@
 
         function renderSummaryNow() {
             const container = document.getElementById('summaryContainer');
-            const allUsers = getParticipantUsernames();
+            const allUsers = predictionsRevealed() ? getParticipantUsernames() : getActiveUsernames();   // before the lock, include people who have entered nothing yet
 
-            // Until predictions lock (or a result is in) nobody's guesses are shown, so the summary is just who has signed up
-            if (!predictionsRevealed()) {
-                const names = getActiveUsernames().map(u => ({ username: u, name: getDisplayName(u) }))
-                    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
-                const list = names.length
-                    ? `<ul class="signed-up-list">${names.map(n => `<li>${escapeHtml(n.name)}${n.username === currentUsername ? ' <span class="signed-up-you">(you)</span>' : ''}</li>`).join('')}</ul>`
-                    : '<p class="signed-up-empty">Nobody has signed up for this year yet.</p>';
-                container.innerHTML = `<div class="signed-up-panel"><h3>Signed up for ${selectedYear}${names.length ? ` (${names.length})` : ''}</h3><p class="signed-up-note">🔒 Predictions will be revealed after all guesses are in.</p>${list}</div>`;
-                renderPrizeMoneyPanel([]);
-                renderWormChart([]);
-                updateLeaderboard();
-                return;
-            }
+            // Until predictions lock (or a result is in) other people's guesses are not shown: the table only says what they have entered. Your own row shows your guesses.
+            // It is always drawn as the ordinary table, so Classic borrows Compact's look until then.
+            const revealed = predictionsRevealed();
+            document.body.classList.toggle('summary-classic', revealed && summaryViewMode === 'classic');
+            document.body.classList.toggle('summary-compact', summaryViewMode !== 'classic' || !revealed);
+            const entryMark = (entered) => `<span class="entry-mark ${entered ? 'entry-in' : 'entry-missing'}" role="img" aria-label="${entered ? 'Entered' : 'Missing'}">${entered ? '✓' : '✗'}</span>`;
+            const hasGuess = (username, match) => { const p = (users[username].predictions || {})[match.id]; return !!p && p.team1 != null && p.team2 != null; };
 
             if (matches.length === 0 || allUsers.length === 0) {
                 const emptyMessage = matches.length === 0
                     ? `Predictions will be revealed after all guesses are in.`
-                    : `No competitors have made predictions for ${selectedYear} yet.`;
+                    : predictionsRevealed() ? `No competitors have made predictions for ${selectedYear} yet.` : `Nobody has signed up for ${selectedYear} yet.`;
                 container.innerHTML = `<p style="text-align: center; font-size: 1.2rem; opacity: 0.7;">${emptyMessage}</p>`;
                 renderPrizeMoneyPanel([]);
                 renderWormChart([]);
@@ -81,7 +75,7 @@
             }
 
             // Classic view: the same table, drawn like the PDF export (always the whole tournament; no match filter)
-            if (summaryViewMode === 'classic') {
+            if (summaryViewMode === 'classic' && revealed) {
                 const sortedForPdf = pdfvSortedUsers();
                 container.innerHTML = buildPdfStyleViewHtml(matches, sortedForPdf);
                 fitPdfView();
@@ -113,7 +107,7 @@
             // Simple view: plain words only (no flags, cards, padlocks); a Joker is shown by colour
             const simple = summaryViewMode === 'simple';
             // The match in play, or else the next one, gets a faint column tint in Compact and Jumbo
-            let html =predictionsRevealed() ? '' : `<div class="predictions-hidden-note" role="status">${simple ? '' : '🔒 '}Other players' predictions are hidden until predictions are locked, so nobody is influenced by them. You can still see your own.</div>`;
+            let html = revealed ? '' : `<div class="predictions-hidden-note" role="status">${simple ? '' : '🔒 '}Other players' scores, Jokers and tries are hidden until predictions are locked. ${entryMark(true)} entered ${entryMark(false)} still missing</div>`;
             html += scrollHintMarkup;
             html += '<div class="summary-table-wrap"><div class="summary-sticky-zone"><div class="summary-sticky-head"><div class="summary-sticky-inner"></div></div></div>';
             html += '<div class="summary-container">';
@@ -123,7 +117,7 @@
             html += '<thead><tr>';
             html += '<th class="rank-col">#</th>';
             // Compact: the score sits under the name, so the column is "Competitor & Score" (the "& Score" part drops to a second line on phones); Jumbo keeps "Competitor"
-            html += `<th class="competitor-col"><span class="th-angled">Competitor${simple ? '' : ' <span class="th-amp">&amp; Score</span>'}</span></th>`;
+            html += `<th class="competitor-col"><span class="th-angled">Competitor${simple ? '' : ` <span class="th-amp">&amp; Score</span>`}</span></th>`;
             html += '<th class="pts-col"><span class="th-angled">Score</span></th>';
             filteredMatches.forEach((match, colIndex) => {
                 const hasResult = match.actualScore1 !== null && match.actualScore2 !== null;
@@ -152,17 +146,22 @@
             html += '<tbody>';
             
             // Sort competitors by total points
-            const sortedUsers = sortUsersByStanding(allUsers
+            const tableRows = allUsers
                 .map(username => ({
                     username: username,
                     nickname: toTitleCase(users[username].nickname || username),
                     totalPoints: calculatePoints(username)
-                })));
+                }));
+            // No standings before the lock: names in alphabetical order
+            const sortedUsers = revealed ? sortUsersByStanding(tableRows)
+                : tableRows.sort((a, b) => a.nickname.localeCompare(b.nickname, undefined, { sensitivity: 'base' }));
             
             // Row for each competitor
             sortedUsers.forEach((user, index) => {
                 // Calculate rank (rows level on points and tie-breakers share a rank)
-                const rank = getStandingRank(sortedUsers, index);
+                const rank = revealed ? getStandingRank(sortedUsers, index) : '';
+                // No points before the lock: the score is left blank, as the rank is
+                const total = revealed ? user.totalPoints : '';
                 
                 // Check if this is the current logged in user
                 const isCurrentUser = user.username === currentUsername;
@@ -170,14 +169,13 @@
                 
                 html += `<tr class="${rowClass}" data-player="${escapeHtml(user.username)}">`;
                 html += `<td class="rank-col">${rank}</td>`;
-                html += `<td class="competitor-name"><div class="comp-name"><span class="comp-nick">${user.nickname}</span><div class="comp-sub">${simple ? '' : getUserFlags(user.username)}<span class="comp-score">${user.totalPoints}</span></div></div></td>`;
-                html += `<td class="pts-col">${user.totalPoints}</td>`;
+                html += `<td class="competitor-name"><div class="comp-name"><span class="comp-nick">${user.nickname}</span><div class="comp-sub">${simple ? '' : getUserFlags(user.username)}<span class="comp-score">${total}</span></div></div></td>`;
+                html += `<td class="pts-col">${total}</td>`;
 
                 // Column for each match
                 filteredMatches.forEach(match => {
-                    if (!canSeePredictionsOf(user.username)) {
-                        // Hidden until predictions are locked: same slots as a normal cell, so rows still line up
-                        html += '<td class="prediction-cell hidden-prediction" title="Hidden until predictions are locked"><div class="cell-score"><span aria-label="Hidden until predictions are locked">' + (simple ? 'Hidden' : '🔒') + '</span></div><span class="points-earned points-placeholder">&nbsp;</span><div class="cell-extras"></div></td>';
+                    if (!revealed && !(isCurrentUser && hasGuess(user.username, match))) {
+                        html += `<td class="prediction-cell entry-cell">${entryMark(hasGuess(user.username, match))}</td>`;
                         return;
                     }
                     const pred = users[user.username].predictions[match.id];
@@ -268,7 +266,7 @@
                 // Predicted tries column (only when not filtering by round): just the number, no tooltip
                 if (currentFilter !== 'round') {
                     const userTries = users[user.username].totalTries;
-                    html += `<td class="tries-col">${!canSeePredictionsOf(user.username) ? (simple ? 'Hidden' : '🔒') : (userTries !== null && userTries !== undefined ? userTries : '-')}</td>`;
+                    html += `<td class="tries-col">${!revealed && !(isCurrentUser && userTries !== null && userTries !== undefined) ? entryMark(userTries !== null && userTries !== undefined) : (userTries !== null && userTries !== undefined ? userTries : '-')}</td>`;
                 }
                 
                 html += '</tr>';
@@ -282,8 +280,8 @@
             fitFocusNameColumn();
             fitSummaryDensity();
             buildSummaryStickyHead();
-            renderPrizeMoneyPanel(sortedUsers);
-            renderWormChart(sortedUsers);
+            renderPrizeMoneyPanel(revealed ? sortedUsers : []);
+            renderWormChart(revealed ? sortedUsers : []);
             updateLeaderboard();
             checkTableOverflow();
 

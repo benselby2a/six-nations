@@ -115,16 +115,22 @@ const mock = `
   // 2027 is not locked yet: nobody else's guesses show
   await page.evaluate(() => switchYear(2027)); await page.waitForTimeout(700);
   await page.dispatchEvent('#appView .app-bar > .tabs .tab:has-text("Match Summary")', 'click'); await page.waitForTimeout(600);
-  await page.evaluate(() => { users.sam.predictions[matches[0].id] = { team1: 21, team2: 17 }; users.ben.predictions[matches[0].id] = { team1: 30, team2: 10 }; users.sam.totalTries = 9; users.ben.totalTries = 11; showSummary(); });
+  await page.evaluate(() => { users.sam.predictions[matches[0].id] = { team1: 21, team2: 17 }; users.ben.predictions[matches[0].id] = { team1: 30, team2: 10 }; users.sam.totalTries = 9; users.ben.totalTries = 11; matches.push({ ...matches[0], id: matches[0].id + 1000 }); showSummary(); });
   await page.waitForTimeout(500);
-  const before = await page.evaluate(() => ({ list: [...document.querySelectorAll('.signed-up-list li')].map(li => li.textContent.trim()), table: !!document.querySelector('.summary-table'), note: (document.querySelector('.signed-up-note') || {}).textContent || '', head: (document.querySelector('.signed-up-panel h3') || {}).textContent || '' }));
+  const before = await page.evaluate(() => { const rows = [...document.querySelectorAll('.summary-table:not(.summary-table-clone) tbody tr')]; const row = n => rows.find(r => r.dataset.player === n); const marks = n => [...row(n).querySelectorAll('td.entry-cell .entry-mark')].map(m => m.getAttribute('aria-label'));
+    return { table: rows.length, text: document.querySelector('.summary-table').innerText.replace(/\s+/g, ' '), sam: marks('sam'), ben: marks('ben'), own: row('ben').querySelector('td.prediction-cell').innerText, ownTries: row('ben').querySelector('td.tries-col').innerText.trim(), samText: row('sam').innerText, samTries: row('sam').querySelector('td.tries-col .entry-mark').getAttribute('aria-label'), samCount: row('sam').querySelector('td.pts-col').textContent, total: matches.length, opens: document.querySelectorAll('.summary-table tr[data-player="sam"] td[data-chat-match], .summary-table td.entry-cell[data-chat-match]').length, note: (document.querySelector('.predictions-hidden-note') || {}).textContent || '' }; });
   console.log('before the lock:', JSON.stringify(before));
-  console.log('before the lock only a list of who signed up shows (no table, no predictions):', !before.table && before.list.length >= 1 && /Predictions will be revealed/.test(before.note) && /Signed up for 2027/.test(before.head));
+  console.log('before the lock the fixtures table marks each guess as entered or missing:', before.sam[0] === 'Entered' && before.sam[1] === 'Missing' && before.samTries === 'Entered' && before.samCount === '');
+  console.log('your own entered predictions and tries still show, with a cross where missing:', /30\s*-\s*10/.test(before.own) && before.ownTries === '11' && before.ben.every(m => m === 'Missing') && before.ben.length === before.total - 1);
+  console.log('nobody else\'s scores or tries show, and their cells open nothing:', !/21|17/.test(before.samText) && before.opens === 0 && /hidden until predictions are locked/.test(before.note));
+  await page.evaluate(() => { applySummaryViewMode('classic', true); }); await page.waitForTimeout(300);
+  console.log('Classic view also shows only entered/missing before the lock:', await page.evaluate(() => !!document.querySelector('.summary-table td.entry-cell') && !document.querySelector('.pdfv-sheet') && !document.body.classList.contains('summary-classic')));
+  await page.evaluate(() => { applySummaryViewMode('compact', true); }); await page.waitForTimeout(300);
   await page.evaluate(() => { appSettings.predictionsLocked = true; showSummary(); }); await page.waitForTimeout(500);
   const shown = await state(); const otherShown = shown.rows.find(r => r.startsWith('sam:'));
   console.log('once locked the full table with everyone\'s predictions shows:', /21\s*-\s*17/.test(otherShown) && shown.lockIcons === 0 && !shown.note);
   await page.evaluate(() => { appSettings.predictionsLocked = false; matches[0].actualScore1 = 20; matches[0].actualScore2 = 10; showSummary(); }); await page.waitForTimeout(400);
-  console.log('a result being in also reveals the table:', await page.evaluate(() => !!document.querySelector('.summary-table') && !document.querySelector('.signed-up-list')));
+  console.log('a result being in also reveals the table:', await page.evaluate(() => !!document.querySelector('.summary-table') && !document.querySelector('.summary-table td.entry-cell')));
   console.log('errors', errors);
   await browser.close();
 })();

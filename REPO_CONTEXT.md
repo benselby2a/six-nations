@@ -517,7 +517,7 @@ This is the main browser-to-Supabase boundary.
 
 ## Hidden predictions until lock
 - `predictionsRevealed()` (scoring.js) is true when the year is locked (`appSettings.predictionsLocked`) or any result exists. Until then `canSeePredictionsOf(username)` only allows your own row; `getViewablePrediction()` is the safe accessor.
-- Summary cells for other players show 🔒 (`td.hidden-prediction`), the Predicted Tries column shows 🔒, a `.predictions-hidden-note` banner explains it, the prize panel shows "Shown when predictions lock" for closest tries, and the PDF export uses the same helpers. The admin Predictions screen is unchanged.
+- Before the reveal the Match Summary draws the fixtures table with ✓ / ✗ marks only (`.entry-mark`, `td.entry-cell`), for other players: no scores, Jokers or tries numbers (your own row shows what you entered); the prize panel shows no tries names.
 - Test: `dev/test.sh hidden-predictions`.
 
 ## Last year's guess in the edit-prediction modal
@@ -535,7 +535,7 @@ The app remembers only My Predictions or Match Summary as the last tab (never Ad
 
 A player's Joker pick on the summary has a small gold circle behind the card (`body.summary-compact .cell-score .joker-inline`; with the match details on the rows are unchanged); the header card has none. Look: `dev/test.sh joker-circle`.
 
-Before predictions lock (and with no result in), the Match Summary shows only a bulleted "Signed up for <year>" list (`getActiveUsernames()`), not the table. The table (with 🔒 cells for others, for the odd case) appears once locked or any result exists.
+Before predictions lock (and with no result in), the Match Summary lists every active competitor alphabetically (no ranks), with entered / missing marks per fixture and the score and rank left blank. Classic view borrows Compact's table until the reveal.
 
 New-version check (connectivity.js): about 1.5s after loading, and whenever the app comes back to the front, it fetches a fresh index.html (no-store) and compares the connectivity.js version tag with its own; a newer one reloads the app automatically (once per version, never while a pop-up or the tour is open). Needed because a Home Screen app can keep an old copy of the page. Test: `dev/test.sh version-check`.
 
