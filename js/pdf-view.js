@@ -49,6 +49,9 @@ function pdfvSortedUsers() {
 
 function buildPdfStyleViewHtml(matchList, sortedUsers) {
     const schemes = [['', PDF_SCHEMES.light], ['-d', PDF_SCHEMES.dark]];
+    // Before predictions lock, other players' entries are only marked as in (✓) or missing (✗), with no points; your own entries show
+    const revealed = predictionsRevealed();
+    const mark = (entered, opts) => cell({ content: entered ? '✓' : '✗', bold: true, ...opts, paint: opts.tone((S) => entered ? { fill: S.P.predWinBg, text: S.P.predWinFg } : { fill: S.P.predLoseBg, text: S.P.predLoseFg }) });
     // Every length is written as calc(<px at full size> * --pdfv-k) so that the whole sheet scales with one variable (see applyPdfvScale)
     const px = (v) => `calc(${v.toFixed(2)}px * var(--pdfv-k, 1))`;
     const mm = (v) => px(v * PDFV_MM);
@@ -173,9 +176,17 @@ function buildPdfStyleViewHtml(matchList, sortedUsers) {
             const isBanker = canSeePredictionsOf(user.username) && isUserBankerForMatch(user.username, match.id);
             // a player's prediction cells open the Excel-style detail window (only where their prediction may be seen: never before the lock for others)
             const clickData = canSeePredictionsOf(user.username) ? `data-pred-user="${escapeHtml(user.username)}" data-pred-match="${match.id}"` : '';
+            const saved = (users[user.username].predictions || {})[match.id];   // whether it exists is not secret; the numbers are
+            const entered = !!saved && saved.team1 != null && saved.team2 != null;
             cols.forEach((kind, offset) => {
                 const colMeta = { kind, offset, size: cols.length };
                 const borders = topBorder + minH + edge(colMeta);
+                if (!revealed && !(user.username === currentUsername && entered)) {
+                    // one mark across the two score columns; the points and Joker columns stay blank
+                    if (kind === 'home') row += mark(entered, { colspan: 2, size: scoreFont, tone, borders: topBorder + minH + `border-left-width:${BOLD};` });
+                    else if (kind !== 'away') row += cell({ paint: tone((S) => ({ fill: kind === 'pts' ? S.P.pointsBg : S.P.jokerBg, text: S.pointsText })), borders });
+                    return;
+                }
                 if (kind === 'home' || kind === 'away') {
                     const paintFn = (S) => {
                         if (!pred) return { fill: S.white, text: S.P.text };
@@ -194,9 +205,11 @@ function buildPdfStyleViewHtml(matchList, sortedUsers) {
             });
         });
         const tries = users[user.username].totalTries;
-        row += cell({ content: String(user.totalPoints), bold: true, paint: tone((S) => ({ fill: S.P.gameTotalBg, text: S.P.text })), borders: topBorder + minH });
-        row += cell({ content: tries != null ? String(tries) : '—', bold: true, paint: tone((S) => ({ fill: S.P.triesBg, text: S.P.blue })), borders: topBorder + minH });
-        row += cell({ content: String(rank), bold: true, paint: tone((S) => ({ fill: rank <= 3 ? S.P.rankTopBg : (rank <= 8 ? S.P.rankMidBg : S.P.rankLowBg), text: S.P.text })), borders: topBorder + minH });
+        row += cell({ content: revealed ? String(user.totalPoints) : '', bold: true, paint: tone((S) => ({ fill: S.P.gameTotalBg, text: S.P.text })), borders: topBorder + minH });
+        row += !revealed && !(user.username === currentUsername && tries != null)
+            ? mark(tries != null, { tone, borders: topBorder + minH })
+            : cell({ content: tries != null ? String(tries) : '—', bold: true, paint: tone((S) => ({ fill: S.P.triesBg, text: S.P.blue })), borders: topBorder + minH });
+        row += cell({ content: revealed ? String(rank) : '', bold: true, paint: tone((S) => ({ fill: !revealed ? S.white : (rank <= 3 ? S.P.rankTopBg : (rank <= 8 ? S.P.rankMidBg : S.P.rankLowBg)), text: S.P.text })), borders: topBorder + minH });
         return `<tr>${row}</tr>`;
     }).join('');
 

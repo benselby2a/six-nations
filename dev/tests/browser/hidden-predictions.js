@@ -124,7 +124,10 @@ const mock = `
   console.log('your own entered predictions and tries still show, with a cross where missing:', /30\s*-\s*10/.test(before.own) && before.ownTries === '11' && before.ben.every(m => m === 'Missing') && before.ben.length === before.total - 1);
   console.log('nobody else\'s scores or tries show, and their cells open nothing:', !/21|17/.test(before.samText) && before.opens === 0 && /hidden until predictions are locked/.test(before.note));
   await page.evaluate(() => { applySummaryViewMode('classic', true); }); await page.waitForTimeout(300);
-  console.log('Classic view also shows only entered/missing before the lock:', await page.evaluate(() => !!document.querySelector('.summary-table td.entry-cell') && !document.querySelector('.pdfv-sheet') && !document.body.classList.contains('summary-classic')));
+  const classic = await page.evaluate(() => { const rows = [...document.querySelectorAll('.pdfv-table tbody tr')].slice(2).map(tr => [...tr.cells].map(td => td.textContent)); return { rows, others: document.querySelectorAll('.pdfv-sheet td[data-pred-user]:not([data-pred-user="ben"])').length, own: document.querySelectorAll('.pdfv-sheet td[data-pred-user="ben"]').length, note: !!document.querySelector('.predictions-hidden-note') }; });
+  const sam = classic.rows.find(r => r[0] === 'Sam') || [], ben = classic.rows.find(r => r[0] === 'Ben') || [];
+  console.log('classic rows', JSON.stringify(classic.rows));
+  console.log('Classic view shows the same marks before the lock, no points, only your own scores:', sam[1] === '✓' && sam.filter(t => t === '✗').length === 1 && !sam.some(t => /\d/.test(t)) && ben.includes('30') && ben.includes('11') && sam[sam.length - 1] === '' && ben[ben.length - 1] === '' && classic.others === 0 && classic.own > 0 && classic.note);
   await page.evaluate(() => { applySummaryViewMode('compact', true); }); await page.waitForTimeout(300);
   await page.evaluate(() => { appSettings.predictionsLocked = true; showSummary(); }); await page.waitForTimeout(500);
   const shown = await state(); const otherShown = shown.rows.find(r => r.startsWith('sam:'));
